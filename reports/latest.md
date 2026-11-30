@@ -1,6 +1,6 @@
-# Weekrapport concurrentiemonitor — week 48, 2026
+# Weekrapport concurrentiemonitor — week 49, 2026
 
-*Peildatum: maandag 23-11-2026. Cijfers betreffen het online assortiment (trend-indicatie, geen winkeltelling).*
+*Peildatum: maandag 30-11-2026. Cijfers betreffen het online assortiment (trend-indicatie, geen winkeltelling).*
 
 *Scope: ondergoedmode — ondergoed, nachtmode, sokken & panty's.*
 
@@ -8,123 +8,125 @@
 
 | Bron | Strategie | Deze run | In database | t.o.v. vorige week | Status |
 |---|---|---:|---:|---:|---|
-| Action | render | 187 | 187 | -12% | 🟢 ok — {"new": 1, "back": 7, "gone": 34, "price_up": 5, "products": 187, "promo_end": 0, "price_down": 10, "promo_start": 0} |
-| C&A | render | 891 | 891 | -1% | 🟢 ok — {"new": 40, "back": 42, "gone": 89, "price_up": 9, "products": 891, "promo_end": 9, "price_down": 8, "promo_start": 4} |
-| HEMA | firecrawl | 115 | 115 | +3% | 🟢 ok — {"new": 3, "back": 7, "gone": 7, "price_up": 0, "products": 115, "promo_end": 0, "price_down": 1, "promo_start": 0} · 24 Firecrawl-credits |
-| KiK | firecrawl | 619 | 619 | +0% | 🟢 ok — {"new": 46, "back": 63, "gone": 106, "price_up": 0, "products": 619, "promo_end": 0, "price_down": 0, "promo_start": 0} · 77 Firecrawl-credits |
-| Primark | listing | 1152 | 1152 | -1% | 🟢 ok — {"new": 146, "back": 72, "gone": 231, "price_up": 1, "products": 1152, "promo_end": 0, "price_down": 0, "promo_start": 0} |
-| terStal familiemode | sitemap_pages | 426 | 426 | +0% | 🟢 ok — {"new": 3, "back": 2, "gone": 5, "price_up": 0, "products": 426, "promo_end": 0, "price_down": 361, "promo_start": 0} |
-| Wibra | firecrawl | 117 | 117 | +4% | 🟢 ok — {"new": 16, "back": 0, "gone": 11, "price_up": 1, "products": 117, "promo_end": 0, "price_down": 1, "promo_start": 0} · 12 Firecrawl-credits |
-| Zeeman | listing+firecrawl | 979 | 979 | +3% | 🟢 ok — {"new": 65, "back": 46, "gone": 86, "price_up": 0, "products": 979, "promo_end": 0, "price_down": 0, "promo_start": 0} · 47 Firecrawl-credits |
+| Action | render | 213 | 213 | +14% | 🟢 ok — {"new": 0, "back": 32, "gone": 6, "price_up": 3, "products": 213, "promo_end": 0, "price_down": 0, "promo_start": 0} |
+| C&A | render | 826 | 826 | -7% | 🟢 ok — {"new": 39, "back": 30, "gone": 134, "price_up": 15, "products": 826, "promo_end": 13, "price_down": 39, "promo_start": 33} |
+| HEMA | firecrawl | 107 | 107 | -7% | 🟢 ok — {"new": 3, "back": 7, "gone": 18, "price_up": 1, "products": 107, "promo_end": 0, "price_down": 14, "promo_start": 0} · 24 Firecrawl-credits |
+| KiK | firecrawl | 649 | 649 | +5% | 🟢 ok — {"new": 27, "back": 27, "gone": 24, "price_up": 0, "products": 649, "promo_end": 0, "price_down": 0, "promo_start": 0} · 43 Firecrawl-credits |
+| Primark | auto | 0 | – | – | 🔴 fout — HTTP 403 op https://www.primark.com/nl-nl/products.json?limit=1 — onbekende weigering (HTTP 403, server: ?, 4.0k tekens, titel 'Planned  |
+| terStal familiemode | sitemap_pages | 421 | 421 | -1% | 🟢 ok — {"new": 3, "back": 6, "gone": 14, "price_up": 277, "products": 421, "promo_end": 0, "price_down": 0, "promo_start": 150} |
+| Wibra | firecrawl | 110 | 110 | -6% | 🟢 ok — {"new": 4, "back": 3, "gone": 14, "price_up": 0, "products": 110, "promo_end": 0, "price_down": 0, "promo_start": 0} · 12 Firecrawl-credits |
+| Zeeman | listing | 961 | 961 | -2% | 🟢 ok — {"new": 24, "back": 14, "gone": 56, "price_up": 0, "products": 961, "promo_end": 0, "price_down": 0, "promo_start": 0} |
 
 > 🟠/🔴: cijfers van die bron deze week niet gebruiken voor besluiten.
 > *Deze run* is wat de scraper deze week ophaalde, *in database* de laatst verwerkte stand. Lopen die uiteen, dan heeft de kwaliteitspoort deze week tegengehouden en staat er nog oudere data.
 
 ## 2. Signalen van de week
 
-- **KiK** · onbekend / ondergoed: saneert van 84 naar 0 artikelen (-100%)
-- **KiK** · heren / sokken & panty's: breidt uit van 36 naar 66 artikelen (+83%)
-- **Zeeman** · baby / nachtmode: breidt uit van 23 naar 37 artikelen (+61%)
-- **terStal familiemode** · heren / sokken & panty's: mediaanprijs omlaag van €5,49 naar €3,49 (-36%)
-- **KiK** · dames / ondergoed: breidt uit van 169 naar 214 artikelen (+27%)
-- **terStal familiemode** · meisjes / sokken & panty's: instapniveau omlaag van €5,24 naar €3,49 (-33%)
-- **C&A** · onbekend / ondergoed: instapniveau omhoog van €5,99 naar €7,99 (+33%)
-- **Action** · onbekend / sokken & panty's: instapniveau omhoog van €1,89 naar €2,49 (+32%)
-- **terStal familiemode** · meisjes / ondergoed: instapniveau omlaag van €2,99 naar €2,09 (-30%)
-- **terStal familiemode** · meisjes / ondergoed: mediaanprijs omlaag van €3,99 naar €2,79 (-30%)
-- **terStal familiemode** · jongens / ondergoed: mediaanprijs omlaag van €3,99 naar €2,79 (-30%)
-- **terStal familiemode** · jongens / ondergoed: instapniveau omlaag van €3,99 naar €2,79 (-30%)
-- **terStal familiemode** · baby / sokken & panty's: mediaanprijs omlaag van €3,99 naar €2,79 (-30%)
-- **terStal familiemode** · baby / sokken & panty's: instapniveau omlaag van €3,99 naar €2,79 (-30%)
-- **terStal familiemode** · onbekend / sokken & panty's: mediaanprijs omlaag van €4,99 naar €3,49 (-30%)
+- **HEMA** · kinderen / sokken & panty's: breidt uit van 5 naar 17 artikelen (+240%)
+- **terStal familiemode** · meisjes / nachtmode: sale-druk stijgt van 0% naar 90%
+- **HEMA** · meisjes / sokken & panty's: mediaanprijs omhoog van €5,29 naar €8,69 (+64%)
+- **HEMA** · meisjes / sokken & panty's: instapniveau omhoog van €4,99 naar €7,99 (+60%)
+- **terStal familiemode** · dames / nachtmode: sale-druk stijgt van 0% naar 72%
+- **terStal familiemode** · meisjes / ondergoed: instapniveau omhoog van €2,09 naar €2,99 (+43%)
+- **terStal familiemode** · jongens / ondergoed: mediaanprijs omhoog van €2,79 naar €3,99 (+43%)
+- **terStal familiemode** · jongens / ondergoed: instapniveau omhoog van €2,79 naar €3,99 (+43%)
+- **terStal familiemode** · baby / sokken & panty's: mediaanprijs omhoog van €2,79 naar €3,99 (+43%)
+- **terStal familiemode** · onbekend / sokken & panty's: mediaanprijs omhoog van €3,49 naar €4,99 (+43%)
+- **terStal familiemode** · meisjes / sokken & panty's: instapniveau omhoog van €3,49 naar €4,99 (+43%)
+- **terStal familiemode** · heren / sokken & panty's: mediaanprijs omhoog van €3,49 naar €4,99 (+43%)
+- **terStal familiemode** · heren / sokken & panty's: instapniveau omhoog van €3,49 naar €4,99 (+43%)
+- **terStal familiemode** · dames / sokken & panty's: mediaanprijs omhoog van €3,49 naar €4,99 (+43%)
+- **terStal familiemode** · meisjes / sokken & panty's: mediaanprijs omhoog van €4,19 naar €5,99 (+43%)
 
 ## 3. Grootste prijsverlagingen deze week
 
 | Bron | Artikel | Van | Naar | Verschil |
 |---|---|---:|---:|---:|
-| C&A | Set 2 - vosje - babypyjama | €15,99 | €9,99 | -38% |
-| terStal familiemode | 2-pack fluffy sokken | €2,99 | €2,09 | -30% |
-| terStal familiemode | 2-pack fluffy sokken | €2,99 | €2,09 | -30% |
-| terStal familiemode | 2-pack fluffy sokken | €2,99 | €2,09 | -30% |
-| terStal familiemode | naadloze beha top | €2,99 | €2,09 | -30% |
-| terStal familiemode | naadloze beha top | €2,99 | €2,09 | -30% |
+| C&A | Set 3 - bloemetjes - rompertje | €15,99 | €9,99 | -38% |
+| C&A | Set 2 - bloemetjes - rompertje | €11,99 | €7,99 | -33% |
+| C&A | Set 10 paar - sneakersokken | €6,99 | €4,99 | -29% |
+| C&A | String satijn | €7,99 | €5,99 | -25% |
+| C&A | bordeaux | €7,99 | €5,99 | -25% |
+| HEMA | nijntje pyjama velours gebroken wit | €16,00 | €10,00 | -38% |
+| HEMA | Takkie en Siepie kindersokken Noors bruin | €4,99 | €3,49 | -30% |
+| HEMA | Takkie en Siepie kindersokken cadeautjes beige | €4,99 | €3,49 | -30% |
+| HEMA | Takkie kindersokken Noors beige | €4,99 | €3,49 | -30% |
+| HEMA | Takkie en Siepie sokken sweaters grijsmelange | €4,99 | €3,49 | -30% |
 
 ## 4. Assortimentsomvang per groep (verschil t.o.v. vorige week)
 
-| Groep | terStal familiemode | Action | C&A | HEMA | KiK | Primark | Wibra | Zeeman |
-|---|---|---|---|---|---|---|---|---|
-| dames / ondergoed | 117 | 3 (+1) | 259 (+8) | 3 (-1) | 214 (+45) | 569 (-9) | 47 (+1) | 267 (-14) |
-| dames / nachtmode | 39 (+1) | 2 | 10 | – | 30 (-3) | 266 (-1) | 1 | 32 |
-| dames / sokken & panty's | 34 | 2 (-1) | – | 2 | 1 | 133 (-5) | 7 | 112 (+13) |
-| heren / ondergoed | 45 | 2 (-1) | 14 | 3 | 67 (+4) | 51 | 7 | 70 (+3) |
-| kinderen / ondergoed | – | 1 | – | – | – | – | – | 218 (-8) |
-| kinderen / nachtmode | – | 1 | 116 (+2) | – | – | – | – | 95 (+3) |
-| heren / sokken & panty's | 20 (-2) | 1 (-2) | 34 (-3) | – | 66 (+30) | 35 | – | 41 (+9) |
-| baby / nachtmode | – | – | 129 (+3) | 8 | 16 (+1) | – | 5 | 37 (+14) |
-| heren / nachtmode | 10 | 4 | 23 (-1) | 9 | 15 | 98 (+2) | – | 17 (+3) |
-| onbekend / ondergoed | – | 97 (-2) | 63 (-6) | – | 0 (-84) | – | – | – |
-| baby / sokken & panty's | 10 | – | 47 (-2) | 15 | 33 (+5) | – | 26 (+1) | 23 |
-| meisjes / ondergoed | 17 | 1 | 9 | 15 (-3) | 80 | – | 7 (-3) | – |
-| meisjes / sokken & panty's | 46 | – | – | 22 (+2) | 43 (+1) | – | 1 (-2) | – |
-| jongens / nachtmode | 3 | 2 | 58 | 15 | 14 | – | 2 | – |
+| Groep | terStal familiemode | Action | C&A | HEMA | KiK | Wibra | Zeeman |
+|---|---|---|---|---|---|---|---|
+| dames / ondergoed | 115 (-2) | 5 (+2) | 248 (-11) | 1 (-2) | 213 (-1) | 40 (-7) | 250 (-17) |
+| kinderen / ondergoed | – | 1 | – | – | – | – | 224 (+6) |
+| heren / ondergoed | 45 | 3 (+1) | 15 (+1) | 0 (-3) | 66 (-1) | 6 (-1) | 63 (-7) |
+| kinderen / nachtmode | – | 1 | 101 (-15) | – | – | – | 96 (+1) |
+| onbekend / ondergoed | – | 95 (-2) | 74 (+11) | – | 29 (+29) | – | – |
+| baby / nachtmode | – | – | 114 (-15) | 8 | 15 (-1) | 5 | 40 (+3) |
+| heren / sokken & panty's | 17 (-3) | 2 (+1) | 31 (-3) | – | 65 (-1) | – | 41 |
+| dames / sokken & panty's | 35 (+1) | 4 (+2) | – | 2 | 1 | 6 (-1) | 106 (-6) |
+| baby / sokken & panty's | 10 | – | 35 (-12) | 16 (+1) | 36 (+3) | 26 | 26 (+3) |
+| meisjes / ondergoed | 17 | 1 | 10 (+1) | 9 (-6) | 81 (+1) | 6 (-1) | – |
+| dames / nachtmode | 39 | 2 | 8 (-2) | 2 | 29 (-1) | 2 (+1) | 31 (-1) |
+| onbekend / sokken & panty's | 16 | 64 (+22) | 25 (-2) | – | – | 1 | – |
+| meisjes / sokken & panty's | 45 (-1) | – | – | 11 (-11) | 44 (+1) | 2 (+1) | – |
+| jongens / nachtmode | 2 (-1) | 2 | 59 (+1) | 16 (+1) | 14 | 2 | – |
 
 ## 5. Prijsindex t.o.v. terStal (mediaan; terStal = 100)
 
-| Groep | Action | C&A | HEMA | KiK | Primark | Wibra | Zeeman |
-|---|---|---|---|---|---|---|---|
-| dames / ondergoed | – | 232 | – | 89 | 161 | 107 | 89 |
-| dames / nachtmode | – | 214 | – | 93 | 122 | – | 75 |
-| dames / sokken & panty's | – | – | – | – | 129 | – | 100 |
-| heren / ondergoed | – | 207 | – | 95 | 286 | – | 95 |
-| heren / sokken & panty's | – | 372 | – | 114 | 172 | – | 114 |
-| heren / nachtmode | – | 93 | 264 | 93 | 122 | – | 107 |
-| baby / sokken & panty's | – | 251 | 251 | 107 | – | 215 | 125 |
-| meisjes / ondergoed | – | 466 | 441 | 179 | – | – | – |
-| meisjes / sokken & panty's | – | – | 126 | 95 | – | – | – |
+| Groep | Action | C&A | HEMA | KiK | Wibra | Zeeman |
+|---|---|---|---|---|---|---|
+| dames / ondergoed | – | 163 | – | 62 | 87 | 62 |
+| heren / ondergoed | – | 163 | – | 75 | – | 75 |
+| heren / sokken & panty's | – | 260 | – | 80 | – | 80 |
+| dames / sokken & panty's | – | – | – | – | – | 70 |
+| baby / sokken & panty's | – | 175 | 175 | 75 | 138 | 87 |
+| meisjes / ondergoed | – | 401 | 258 | 143 | – | – |
+| dames / nachtmode | – | 214 | – | 93 | – | 71 |
+| onbekend / sokken & panty's | 56 | 120 | – | – | – | – |
+| meisjes / sokken & panty's | – | – | 145 | 62 | – | – |
 
 > Index < 100: concurrent is goedkoper dan terStal. Kompas, geen rechter — kwaliteitsverschil is online onzichtbaar (PLAN.md §6.5).
 
 ### 5b. Prijsindex per stuk (multipacks omgerekend; terStal = 100)
 
-| Groep | Action | C&A | HEMA | KiK | Primark | Wibra | Zeeman |
-|---|---|---|---|---|---|---|---|
-| dames / ondergoed | – | 232 | – | 62 | 95 | 107 | 49 |
-| dames / sokken & panty's | – | – | – | – | 182 | – | 181 |
-| heren / ondergoed | – | 232 | – | 107 | 129 | – | 107 |
-| heren / sokken & panty's | – | 417 | – | 138 | 143 | – | 158 |
-| heren / nachtmode | – | 31 | 264 | 93 | 122 | – | 107 |
-| baby / sokken & panty's | – | 179 | 200 | 107 | – | 428 | 79 |
-| meisjes / ondergoed | – | 179 | 220 | 81 | – | – | – |
-| meisjes / sokken & panty's | – | – | 430 | 129 | – | – | – |
+| Groep | Action | C&A | HEMA | KiK | Wibra | Zeeman |
+|---|---|---|---|---|---|---|
+| dames / ondergoed | – | 143 | – | 50 | 86 | 39 |
+| heren / ondergoed | – | 162 | – | 75 | – | 75 |
+| heren / sokken & panty's | – | 278 | – | 97 | – | 111 |
+| dames / sokken & panty's | – | – | – | – | – | 119 |
+| baby / sokken & panty's | – | 220 | 160 | 90 | 331 | 113 |
+| meisjes / ondergoed | – | 143 | 115 | 72 | – | – |
+| onbekend / sokken & panty's | 223 | 160 | – | – | – | – |
+| meisjes / sokken & panty's | – | – | 105 | 90 | – | – |
 
-> Prijs per stuk = prijs ÷ aantal in de verpakking, afgeleid uit de artikelnaam (3-pack, 5 paar) of uit de stukprijs op de kaart (KiK '0,66 € / Stuk', Action '€ 2,48/st'). Alleen groepen waarin minstens één bron ≥10% multipacks voert. Aandeel multipacks in die groepen: terStal familiemode 53%, Action 0%, C&A 64%, HEMA 23%, KiK 63%, Primark 65%, Wibra 26%, Zeeman 49%.
+> Prijs per stuk = prijs ÷ aantal in de verpakking, afgeleid uit de artikelnaam (3-pack, 5 paar) of uit de stukprijs op de kaart (KiK '0,66 € / Stuk', Action '€ 2,48/st'). Alleen groepen waarin minstens één bron ≥10% multipacks voert. Aandeel multipacks in die groepen: terStal familiemode 64%, Action 0%, C&A 57%, HEMA 36%, KiK 66%, Wibra 21%, Zeeman 54%.
 > Wijkt deze index sterk af van §5, dan zit het prijsverschil in de verpakkingsgrootte en niet in de prijs per stuk.
 
 ## 6. Sale-druk per bron
 
 | Bron | % afgeprijsd | t.o.v. vorige week |
 |---|---:|---:|
-| terStal familiemode | 0% | +0 pt |
+| terStal familiemode | 36% | +36 pt |
 | Action | 0% | +0 pt |
-| C&A | 22% | -2 pt |
+| C&A | 24% | +2 pt |
 | HEMA | 0% | +0 pt |
-| KiK | 16% | +2 pt |
-| Primark | 0% | +0 pt |
-| Wibra | 3% | -1 pt |
+| KiK | 16% | -0 pt |
+| Wibra | 2% | -2 pt |
 | Zeeman | 0% | +0 pt |
 
 ## 7. Vernieuwingstempo per bron
 
 | Bron | Omvang | Instroom deze week | Uitstroom deze week |
 |---|---:|---:|---:|
-| terStal familiemode | 426 | 3 (1%) | 5 (1%) |
-| Action | 187 | 1 (1%) | 34 (18%) |
-| C&A | 891 | 40 (4%) | 89 (10%) |
-| HEMA | 115 | 3 (3%) | 7 (6%) |
-| KiK | 619 | 46 (7%) | 106 (17%) |
-| Primark | 1152 | 146 (13%) | 231 (20%) |
-| Wibra | 117 | 16 (14%) | 11 (9%) |
-| Zeeman | 979 | 65 (7%) | 86 (9%) |
+| terStal familiemode | 421 | 3 (1%) | 14 (3%) |
+| Action | 213 | 0 (0%) | 6 (3%) |
+| C&A | 826 | 39 (5%) | 134 (16%) |
+| HEMA | 107 | 3 (3%) | 18 (17%) |
+| KiK | 649 | 27 (4%) | 24 (4%) |
+| Wibra | 110 | 4 (4%) | 14 (13%) |
+| Zeeman | 961 | 24 (2%) | 56 (6%) |
 
 > Instroom en uitstroom als aandeel van het eigen assortiment: wie hoog zit speelt op snelheid en nieuwheid, wie laag zit zit op voorraad. Ontbreekt de vorige week (eerste meting of tegengehouden door de kwaliteitspoort), dan zegt het percentage niets en blijft het leeg.
 
