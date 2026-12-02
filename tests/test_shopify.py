@@ -27,3 +27,17 @@ def test_product_from_item_opties_en_laagste_variantprijs():
     assert p.color == "zwart, wit"
     assert p.url == "https://shop.voorbeeld.nl/products/dames-hipsters-3-pack"
     assert "Ondergoed" in p.category_raw and "dames" in p.category_raw
+
+
+def test_detect_weigering_op_proef_is_geen_shopify():
+    """Primark W49: 403 op /products.json mag de bron niet afbreken."""
+    from scraper.config import RetailerCfg
+    from scraper.http import BlockedError
+    from scraper.strategies.shopify import detect
+
+    class Weigert:
+        def get(self, url, **kw):
+            raise BlockedError(f"HTTP 403 op {url}")
+
+    cfg = RetailerCfg(id="x", name="X", base="https://shop.voorbeeld.nl")
+    assert detect(cfg, Weigert()) is False

@@ -2,12 +2,19 @@
 from __future__ import annotations
 
 from ..config import RetailerCfg
-from ..http import Http
+from ..http import BlockedError, Http
 from ..models import Product, ScrapeResult
 
 
 def detect(cfg: RetailerCfg, http: Http) -> bool:
-    data = http.get(f"{cfg.base.rstrip('/')}/products.json?limit=1", as_json=True)
+    """Proef: is dit een Shopify-winkel? Een weigering op déze URL zegt alleen
+    'geen open products.json', niets over de rest van de site. Primark gaf
+    op 30-11 (W49) hier een 403 ('Planned …') terwijl de lijstpagina's gewoon
+    open stonden; de 403 brak toen de hele bron af. Dus: nee, en door."""
+    try:
+        data = http.get(f"{cfg.base.rstrip('/')}/products.json?limit=1", as_json=True)
+    except BlockedError:
+        return False
     return isinstance(data, dict) and "products" in data
 
 
