@@ -144,3 +144,30 @@ def test_availability_uit_jsonld_offers():
         {"availability": "http://schema.org/OutOfStock", "price": "7.99"},
         {"availability": "http://schema.org/InStock", "price": "7.99"}]))
     assert deels[0].in_stock is True
+
+
+def test_primark_tweede_urlvorm_is_geen_tweede_artikel():
+    """Primark W50: hetzelfde artikel als /p/<slug> (eigen sleutel, €9,00) én als
+    /c/<cat>/<slug> (URL-hash, prijs in centen). Eén artikel, de eigen sleutel wint."""
+    from scraper.jsonscan import zonder_slugdubbelen
+    from scraper.models import Product
+    slug = "geribde-sokken-5-paar-zwart-991183086804"
+    goed = Product(key="212136310", title="Geribde sokken, 5 paar",
+                   url=f"https://www.primark.com/nl-nl/p/{slug}", price=9.0)
+    c_url = f"https://www.primark.com/nl-nl/c/mannen/{slug}"
+    dubbel = Product(key=url_key(c_url), title="Geribde sokken, 5 paar", url=c_url,
+                     brand="primark", price=900.0)
+    los = Product(key=url_key("https://x.nl/c/a/ander-artikel-123456789"), title="Ander",
+                  url="https://x.nl/c/a/ander-artikel-123456789", price=4.0)
+    uit = zonder_slugdubbelen([goed, dubbel, los])
+    assert [p.key for p in uit] == ["212136310", los.key]
+    assert uit[0].price == 9.0 and uit[0].brand == "primark"
+
+
+def test_zonder_artikelnummer_in_slug_blijft_alles_staan():
+    from scraper.jsonscan import zonder_slugdubbelen
+    from scraper.models import Product
+    a = Product(key="1", title="A", url="https://x.nl/p/pyjama", price=5.0)
+    b = Product(key=url_key("https://x.nl/c/dames/pyjama"), title="B",
+                url="https://x.nl/c/dames/pyjama", price=6.0)
+    assert len(zonder_slugdubbelen([a, b])) == 2
