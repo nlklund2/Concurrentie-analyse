@@ -6,3 +6,4 @@ Scores komen van een verse, onafhankelijke reviewer per versie (zie `vN/REVIEW.m
 | Versie | a Besluitkracht (25%) | b Hiërarchie (20%) | c Analytisch (20%) | d Design (15%) | e Vertrouwen (10%) | f Techniek (10%) | Totaal | R1–R6 | Done? |
 |---|---:|---:|---:|---:|---:|---:|---:|---|---|
 | v1 | 7,5 | 8,0 | 7,5 | 7,5 | 8,5 | 7,5 | **7,7** | pass | nee |
+| v2 | 8,0 | 8,5 | 7,5 | 8,0 | 8,5 | 8,5 | **8,1** | pass | nee |
