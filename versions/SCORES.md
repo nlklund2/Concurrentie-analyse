@@ -7,3 +7,4 @@ Scores komen van een verse, onafhankelijke reviewer per versie (zie `vN/REVIEW.m
 |---|---:|---:|---:|---:|---:|---:|---:|---|---|
 | v1 | 7,5 | 8,0 | 7,5 | 7,5 | 8,5 | 7,5 | **7,7** | pass | nee |
 | v2 | 8,0 | 8,5 | 7,5 | 8,0 | 8,5 | 8,5 | **8,1** | pass | nee |
+| v3 | 8,5 | 8,5 | 8,5 | 8,0 | 9,0 | 9,0 | **8,5** | pass | nee |
