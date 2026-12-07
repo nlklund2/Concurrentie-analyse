@@ -1,0 +1,7 @@
+# SCORES.md — scorelog Maandagcockpit
+
+Scores komen van een verse, onafhankelijke reviewer per versie (zie `vN/REVIEW.md`), tegen
+`SCORING.md`. De bouwer scoort niet. Gewogen totaal = 0,25·a + 0,20·b + 0,20·c + 0,15·d + 0,10·e + 0,10·f.
+
+| Versie | a Besluitkracht (25%) | b Hiërarchie (20%) | c Analytisch (20%) | d Design (15%) | e Vertrouwen (10%) | f Techniek (10%) | Totaal | R1–R6 | Done? |
+|---|---:|---:|---:|---:|---:|---:|---:|---|---|
