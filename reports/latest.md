@@ -12,7 +12,7 @@
 | C&A | render | 833 | 833 | +1% | 🟢 ok — {"new": 31, "back": 69, "gone": 93, "price_up": 6, "products": 833, "promo_end": 6, "price_down": 10, "promo_start": 8} |
 | HEMA | firecrawl | 122 | 122 | +14% | 🟢 ok — {"new": 39, "back": 20, "gone": 44, "price_up": 4, "products": 122, "promo_end": 0, "price_down": 0, "promo_start": 0} · 24 Firecrawl-credits |
 | KiK | firecrawl | 633 | 633 | -2% | 🟢 ok — {"new": 16, "back": 9, "gone": 41, "price_up": 0, "products": 633, "promo_end": 0, "price_down": 0, "promo_start": 0} · 44 Firecrawl-credits |
-| Primark | listing | 1379 | 1379 | – | 🟢 ok — {"new": 548, "back": 110, "gone": 431, "price_up": 0, "products": 1379, "promo_end": 0, "price_down": 0, "promo_start": 0} |
+| Primark | listing | 1111 | 1111 | – | 🟢 ok — {"new": 280, "back": 110, "gone": 431, "price_up": 0, "products": 1111, "promo_end": 0, "price_down": 0, "promo_start": 0} |
 | terStal familiemode | sitemap_pages | 414 | 414 | -2% | 🟢 ok — {"new": 0, "back": 2, "gone": 9, "price_up": 83, "products": 414, "promo_end": 82, "price_down": 0, "promo_start": 0} |
 | Wibra | firecrawl | 119 | 119 | +8% | 🟢 ok — {"new": 21, "back": 3, "gone": 15, "price_up": 0, "products": 119, "promo_end": 0, "price_down": 1, "promo_start": 0} · 12 Firecrawl-credits |
 | Zeeman | listing+firecrawl | 1005 | 1005 | +5% | 🟢 ok — {"new": 58, "back": 51, "gone": 65, "price_up": 0, "products": 1005, "promo_end": 0, "price_down": 0, "promo_start": 0} · 49 Firecrawl-credits |
@@ -53,16 +53,16 @@
 
 | Groep | terStal familiemode | Action | C&A | HEMA | KiK | Primark | Wibra | Zeeman |
 |---|---|---|---|---|---|---|---|---|
-| dames / ondergoed | 115 | 7 (+2) | 250 (+2) | 1 | 207 (-6) | 611 | 41 (+1) | 252 (+2) |
-| dames / nachtmode | 38 (-1) | 2 | 8 | 2 | 28 (-1) | 281 | 3 (+1) | 33 (+2) |
-| dames / sokken & panty's | 35 | 4 | – | 23 (+21) | 1 | 143 | 10 (+4) | 136 (+30) |
-| heren / ondergoed | 43 (-2) | 3 | 17 (+2) | 6 (+6) | 67 (+1) | 100 | 5 (-1) | 62 (-1) |
-| heren / nachtmode | 7 (-1) | 4 (+1) | 18 (-8) | 0 (-9) | 13 (-2) | 180 | 1 | 18 (+2) |
+| dames / ondergoed | 115 | 7 (+2) | 250 (+2) | 1 | 207 (-6) | 563 | 41 (+1) | 252 (+2) |
+| dames / nachtmode | 38 (-1) | 2 | 8 | 2 | 28 (-1) | 240 | 3 (+1) | 33 (+2) |
+| dames / sokken & panty's | 35 | 4 | – | 23 (+21) | 1 | 136 | 10 (+4) | 136 (+30) |
+| heren / ondergoed | 43 (-2) | 3 | 17 (+2) | 6 (+6) | 67 (+1) | 50 | 5 (-1) | 62 (-1) |
 | kinderen / ondergoed | – | 1 | – | – | – | – | – | 230 (+6) |
-| heren / sokken & panty's | 14 (-3) | 2 | 30 (-1) | 7 | 65 | 64 | – | 39 (-2) |
 | kinderen / nachtmode | – | 1 | 109 (+8) | 1 | – | – | – | 97 (+1) |
 | onbekend / ondergoed | – | 92 (-3) | 85 (+11) | – | 27 (-2) | – | – | – |
+| heren / sokken & panty's | 14 (-3) | 2 | 30 (-1) | 7 | 65 | 32 | – | 39 (-2) |
 | baby / nachtmode | – | – | 118 (+4) | 9 (+1) | 16 (+1) | – | 3 (-2) | 43 (+3) |
+| heren / nachtmode | 7 (-1) | 4 (+1) | 18 (-8) | 0 (-9) | 13 (-2) | 90 | 1 | 18 (+2) |
 | baby / sokken & panty's | 10 | – | 35 | 13 (-3) | 34 (-2) | – | 29 (+3) | 29 (+3) |
 | meisjes / ondergoed | 17 | 1 | 9 (-1) | 10 (+1) | 80 (-1) | – | 8 (+2) | – |
 | onbekend / sokken & panty's | 16 | 63 (-1) | 13 (-12) | – | – | – | 1 | – |
@@ -74,9 +74,9 @@
 |---|---|---|---|---|---|---|---|
 | dames / ondergoed | – | 163 | – | 75 | 113 | 87 | 62 |
 | dames / nachtmode | – | 214 | – | 93 | 122 | – | 79 |
-| dames / sokken & panty's | – | – | 100 | – | 100 | 55 | 70 |
+| dames / sokken & panty's | – | – | 100 | – | 90 | 55 | 70 |
 | heren / ondergoed | – | 144 | – | 67 | 200 | – | 67 |
-| heren / sokken & panty's | – | 217 | – | 67 | 3414 | – | 67 |
+| heren / sokken & panty's | – | 217 | – | 67 | 100 | – | 67 |
 | baby / sokken & panty's | – | 250 | 175 | 75 | – | 125 | 87 |
 | meisjes / ondergoed | – | 326 | 280 | 125 | – | 113 | – |
 | onbekend / sokken & panty's | 56 | 160 | – | – | – | – | – |
@@ -88,10 +88,10 @@
 
 | Groep | Action | C&A | HEMA | KiK | Primark | Wibra | Zeeman |
 |---|---|---|---|---|---|---|---|
-| dames / ondergoed | – | 150 | – | 44 | 75 | 75 | 34 |
+| dames / ondergoed | – | 150 | – | 44 | 71 | 75 | 34 |
 | dames / sokken & panty's | – | – | 261 | – | 150 | 91 | 100 |
-| heren / ondergoed | – | 162 | – | 75 | 100 | – | 75 |
-| heren / sokken & panty's | – | 284 | – | 97 | 3444 | – | 93 |
+| heren / ondergoed | – | 162 | – | 75 | 90 | – | 75 |
+| heren / sokken & panty's | – | 284 | – | 97 | 100 | – | 93 |
 | baby / sokken & panty's | – | 183 | 125 | 75 | – | 250 | 55 |
 | meisjes / ondergoed | – | 125 | 127 | 56 | – | 106 | – |
 | onbekend / sokken & panty's | 223 | 160 | – | – | – | – | – |
@@ -122,7 +122,7 @@
 | C&A | 833 | 31 (4%) | 93 (11%) |
 | HEMA | 122 | 39 (32%) | 44 (36%) |
 | KiK | 633 | 16 (3%) | 41 (6%) |
-| Primark | 1379 | geen vergelijkweek | geen vergelijkweek |
+| Primark | 1111 | geen vergelijkweek | geen vergelijkweek |
 | Wibra | 119 | 21 (18%) | 15 (13%) |
 | Zeeman | 1005 | 58 (6%) | 65 (6%) |
 
