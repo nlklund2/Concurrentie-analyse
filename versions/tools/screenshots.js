@@ -22,7 +22,7 @@ const url = 'file://' + path.join(dir, 'index.html');
     await p.screenshot({ path: path.join(dir, `screenshot-${name}.png`), fullPage: true });
     await p.screenshot({ path: path.join(require('os').tmpdir(), `${v}-${name}-fold.png`) });
     if (dump && name === 'desktop') {
-      console.log(await p.evaluate(() => ['verdict-h','tally','acties','waarom','kpis','kpi-src','sig-h','sig-tbl','heat-h','lad-h','tr1-h','tr2-h','eta-h','expl-h','vt-h'].map(i => i+': '+document.getElementById(i).innerText.replace(/\n+/g,' | ')).join('\n\n')));
+      console.log(await p.evaluate(() => ['verdict-h','feiten','acties','waarom','kpis','kpi-src','sig-h','sig-tbl','heat-h','lad-h','tr1-h','tr2-h','eta-h','expl-h','vt-h'].map(i => i+': '+(document.getElementById(i)||{innerText:'(n.v.t.)'}).innerText.replace(/\n+/g,' | ')).join('\n\n')));
     }
     await ctx.close();
   }
