@@ -675,4 +675,42 @@ def products_from_html(html: str, base_url: str = "") -> list[Product]:
                 setattr(cur, field, getattr(p, field))
         if cur.was_price is None and p.was_price is not None:
             cur.was_price = p.was_price
-    return list(unique.values())
+    return zonder_slugdubbelen(list(unique.values()))
+
+
+_ARTIKELNR_RE = re.compile(r"\d{6,}")
+
+
+def zonder_slugdubbelen(products: list[Product]) -> list[Product]:
+    """Eén artikel, twee waarnemingen met elk een eigen sleutel.
+
+    Primark W50 (07-12): naast de productkaart (sleutel = artikelnummer, URL
+    /p/<slug>) stond hetzelfde artikel nog eens in een tweede blok met een
+    relatieve URL. Die viel tegen de categorie-URL uit tot /c/<cat>/<slug>,
+    kreeg een URL-hash als sleutel, en bij 87 van de 268 een prijs in centen
+    (€9,00 → 900). Gevolg: dubbeltelling en een prijsindex van 3414.
+
+    Regel: deelt een waarneming met een *afgeleide* sleutel (URL-hash) het
+    laatste URL-segment — met daarin een artikelnummer — met een waarneming
+    met een *eigen* sleutel, dan is het hetzelfde artikel en wint de eigen
+    sleutel. Bewust smal: zonder artikelnummer in het segment of zonder eigen
+    sleutel aan de andere kant blijft alles staan."""
+    def slug(p: Product) -> str:
+        seg = urlsplit(p.url).path.rstrip("/").rsplit("/", 1)[-1] if p.url else ""
+        return seg if _ARTIKELNR_RE.search(seg) else ""
+
+    eigen = {slug(p): p for p in products
+             if slug(p) and not (p.url and p.key == url_key(p.url))}
+    if not eigen:
+        return products
+    uit: list[Product] = []
+    for p in products:
+        s = slug(p)
+        doel = eigen.get(s) if s and p.url and p.key == url_key(p.url) else None
+        if doel is None or doel is p:
+            uit.append(p)
+            continue
+        for field in ("color", "sizes", "brand", "category_raw", "promo_text"):
+            if not getattr(doel, field) and getattr(p, field):
+                setattr(doel, field, getattr(p, field))
+    return uit

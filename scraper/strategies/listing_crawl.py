@@ -13,7 +13,7 @@ from .. import discover
 from ..config import RetailerCfg
 from ..fetch import Fetcher
 from ..http import BlockedError, Http
-from ..jsonscan import flight_meta, products_from_html
+from ..jsonscan import flight_meta, products_from_html, zonder_slugdubbelen
 from ..models import Product, ScrapeResult
 
 PAGINATION_PATTERNS = ("?page={n}", "?p={n}", "?pagina={n}")
@@ -144,7 +144,8 @@ def _crawl(cfg: RetailerCfg, fetch: Fetcher, res: ScrapeResult, cats: list[str],
             f"tellercontrole: {geoogst} van {verwacht} vermeldingen die de bron zelf "
             f"telt over {len(res.coverage)} categorieën "
             f"({geoogst / verwacht:.0%})" if verwacht else "tellercontrole: bron telt 0")
-    res.products = list(seen.values())[: limit or cfg.max_products]
+    # ook over pagina's heen (Primark W50: zelfde artikel, tweede URL-vorm)
+    res.products = zonder_slugdubbelen(list(seen.values()))[: limit or cfg.max_products]
 
 
 def _absorb(seen: dict[str, Product], products: list[Product], cat_path: str) -> None:
