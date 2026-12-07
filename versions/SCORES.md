@@ -11,3 +11,4 @@ Scores komen van een verse, onafhankelijke reviewer per versie (zie `vN/REVIEW.m
 | v4 | 8,5 | 8,5 | 9,0 | 8,5 | 9,0 | 9,0 | **8,7** | pass | nee |
 | v5 | 8,5 | 8,5 | 9,0 | 8,0 | 9,0 | 9,0 | **8,6** | pass | nee |
 | v6 | 8,5 | 8,5 | 8,5 | 8,5 | 9,0 | 8,5 | **8,6** | pass | nee |
+| v7 (extra fixronde) | 8,5 | 8,5 | 8,0 | 8,5 | 9,0 | 8,5 | **8,5** | pass | nee |
