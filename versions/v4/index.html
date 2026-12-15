@@ -1,0 +1,1178 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Maandagcockpit — concurrentiemonitor terStal</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f6f6f4; --surface:#ffffff; --surface-2:#f0f0ed; --ink:#191918; --ink-2:#4a4946; --ink-3:#6b6a66;
+  --line:#e4e3de; --line-2:#cfcec8;
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4; --s6:#008300; --s7:#4a3aa7; --s8:#e34948;
+  --good:#0a7a0a; --good-bg:#e3f3e1; --crit:#c22f2f; --crit-bg:#fbe6e4; --warn:#8a5a00; --warn-bg:#fdf0cf; --neutral-bg:#ecebe7;
+  --under-2:#d2a98c; --under-1:#ecd9cb; --mid:#ecebe7; --over-1:#d3dce8; --over-2:#9fb3cb;
+  --gap:#2a78d6; --shadow:0 1px 2px rgba(20,20,18,.05),0 4px 14px rgba(20,20,18,.04);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark;
+  --bg:#121211; --surface:#1a1a19; --surface-2:#232322; --ink:#f1f0ec; --ink-2:#c6c5bb; --ink-3:#a09f96;
+  --line:#2d2d2b; --line-2:#3f3f3c;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#0aac23; --s7:#9085e9; --s8:#e66767;
+  --good:#5ccd5c; --good-bg:#17301a; --crit:#f58a84; --crit-bg:#3a1c1b; --warn:#f0b840; --warn-bg:#35290f; --neutral-bg:#2a2a28;
+  --under-2:#7a5238; --under-1:#4a3628; --mid:#2f2f2d; --over-1:#2c3a4d; --over-2:#45607f;
+  --gap:#3987e5; --shadow:none;
+}}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#121211; --surface:#1a1a19; --surface-2:#232322; --ink:#f1f0ec; --ink-2:#c6c5bb; --ink-3:#a09f96;
+  --line:#2d2d2b; --line-2:#3f3f3c;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#0aac23; --s7:#9085e9; --s8:#e66767;
+  --good:#5ccd5c; --good-bg:#17301a; --crit:#f58a84; --crit-bg:#3a1c1b; --warn:#f0b840; --warn-bg:#35290f; --neutral-bg:#2a2a28;
+  --under-2:#7a5238; --under-1:#4a3628; --mid:#2f2f2d; --over-1:#2c3a4d; --over-2:#45607f;
+  --gap:#3987e5; --shadow:none;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.num,td.r,th.r{font-variant-numeric:tabular-nums}
+.wrap{max-width:1320px;margin:0 auto;padding:0 24px}
+h1,h2,h3,p{margin:0}
+button,select,input{font:inherit;color:inherit}
+a{color:inherit}
+:is(button,a,select,input,[tabindex]):focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* topbar */
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top-in{display:flex;align-items:center;gap:12px;min-height:52px;flex-wrap:wrap;padding-top:6px;padding-bottom:6px}
+.brand{font-weight:650;letter-spacing:-.01em;white-space:nowrap}
+.brand span{color:var(--ink-3);font-weight:400}
+.mode{font-size:11px;font-weight:700;letter-spacing:.06em;padding:3px 9px;border-radius:99px;background:var(--ink);color:var(--bg);white-space:nowrap}
+.mode.live{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.nav{display:flex;gap:2px;margin-left:8px}
+.nav a{text-decoration:none;color:var(--ink-2);padding:5px 10px;border-radius:7px;font-size:13px}
+.nav a:hover{background:var(--surface-2);color:var(--ink)}
+.spacer{flex:1}
+.wk{display:flex;align-items:center;gap:4px}
+.btn{border:1px solid var(--line-2);background:var(--surface);color:var(--ink);padding:5px 11px;border-radius:8px;cursor:pointer;min-height:32px;white-space:nowrap}
+.btn:hover{background:var(--surface-2)}
+.btn[disabled]{opacity:.4;cursor:default}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.pri:hover{opacity:.88;background:var(--ink)}
+.btn.ghost{border-color:transparent;background:none;color:var(--ink-2)}
+.btn.sm{padding:3px 9px;min-height:28px;font-size:12.5px}
+.wk select{border:1px solid var(--line-2);background:var(--surface);border-radius:8px;padding:5px 8px;min-height:32px}
+.src-pill{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2);text-decoration:none;padding:4px 9px;border:1px solid var(--line);border-radius:99px;background:var(--surface);white-space:nowrap}
+.skip{position:absolute;left:8px;top:-60px;background:var(--ink);color:var(--bg);padding:8px 12px;border-radius:8px;z-index:60}
+.skip:focus{top:8px}
+
+/* secties */
+section{padding:28px 0 8px}
+.eyebrow{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3);font-weight:600;margin-bottom:4px}
+h2{font-size:20px;line-height:1.3;letter-spacing:-.015em;font-weight:650;text-wrap:balance}
+.sub{color:var(--ink-2);max-width:86ch;margin-top:4px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.src{font-size:11.5px;color:var(--ink-3);margin-top:10px}
+.src code{font:11px ui-monospace,SFMono-Regular,Consolas,monospace;background:var(--surface-2);padding:1px 5px;border-radius:4px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none;vertical-align:0}
+.bron{display:inline-flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:650;padding:2px 9px;border-radius:99px;white-space:nowrap;letter-spacing:.01em}
+.chip.bedreiging{background:var(--ink);color:var(--bg)}
+.chip.kans{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.chip.niets,.chip.eigen{background:var(--neutral-bg);color:var(--ink-2)}
+.tag{font-size:11px;color:var(--ink-2);border:1px solid var(--line-2);padding:1px 7px;border-radius:99px;white-space:nowrap}
+
+/* exec */
+#exec{padding-top:20px}
+.verdict{display:grid;grid-template-columns:1fr auto;gap:8px 24px;align-items:end;margin-bottom:12px}
+.verdict h1{font-size:26px;line-height:1.2;letter-spacing:-.02em;font-weight:680;text-wrap:balance}
+.feiten{color:var(--ink-2);margin-top:6px;font-size:14px}
+.feiten b{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:10.5px;margin-right:3px;vertical-align:1px}
+.actie .grp{color:var(--ink-2)} .noot{color:var(--ink-3)}
+.actie.leeg{justify-content:center;color:var(--ink-3);border-style:dashed;box-shadow:none}
+.rank.sm{width:18px;height:18px;font-size:10.5px;display:inline-grid;margin-right:6px;text-decoration:none;vertical-align:1px}
+.telling{margin-left:auto;font-size:12px;color:var(--ink-3)}
+.sig th[scope=row]{text-align:left;font-weight:400;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top;font-size:13px;text-transform:none;letter-spacing:0;color:inherit;white-space:normal}
+.sig tr:last-child th[scope=row]{border-bottom:none}
+details.tabel{margin-top:8px;font-size:12.5px}
+details.tabel summary{cursor:pointer;color:var(--ink-2);padding:4px 0}
+details.tabel table{font-size:12px;margin-top:6px}
+details.tabel th,details.tabel td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+details.tabel th:first-child,details.tabel td:first-child{text-align:left}
+.terug{font-size:12.5px}
+.tally{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.acties>*,.kpis>*,.grid2>*,.road>*,.verdict>*{min-width:0}
+.acties{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.actie{padding:14px 18px 12px;display:flex;flex-direction:column;gap:8px;position:relative}
+.actie-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rank{width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:700;font-size:12px;display:grid;place-items:center;flex:none}
+.actie h3{font-size:16px;line-height:1.3;letter-spacing:-.01em;font-weight:650}
+.keten{display:grid;grid-template-columns:64px 1fr;gap:5px 10px;margin:0;font-size:13px}
+.keten dt{color:var(--ink-3);font-size:11px;text-transform:uppercase;letter-spacing:.07em;font-weight:600;padding-top:2px}
+.keten dd{margin:0;color:var(--ink-2)}
+.keten dd b{color:var(--ink);font-weight:600}
+.meta{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:auto}
+.meta div{padding:8px 10px 8px 0}
+.meta div+div{padding-left:10px;border-left:1px solid var(--line)}
+.meta small{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3);font-weight:600}
+.meta b{font-weight:600;font-size:13px}
+.meta span{display:block;font-size:11.5px;color:var(--ink-3);line-height:1.35}
+.actie-f{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.actie-f .link{margin-left:auto}
+.link{background:none;border:none;padding:0;color:var(--ink-2);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:12.5px}
+.link:hover{color:var(--ink)}
+.status{font-size:12px;font-weight:650}
+.status{color:var(--ink)}
+.actie.verworpen h3{text-decoration:line-through;text-decoration-thickness:1px;color:var(--ink-2)}
+.actie.verworpen{background:var(--surface-2);box-shadow:none}
+.meer{margin-top:4px}.meer summary{cursor:pointer;color:var(--ink-2);font-size:12px;text-decoration:underline;text-underline-offset:3px;list-style:none;display:inline-block}
+.meer summary::-webkit-details-marker{display:none}.meer summary::after{content:" ▾"}.meer[open] summary::after{content:" ▴"}
+.meer p{margin:6px 0 0;font-size:12.5px;color:var(--ink-2)}.meer p.num{color:var(--ink-3);font-size:11.5px}
+.opvolg{margin:4px 0 0;padding:0;list-style:none;display:grid;gap:2px;color:var(--ink-2)}
+.st-o{font-weight:650;color:var(--ink);margin-right:4px}
+.breuk{color:var(--ink-3)}
+.edit .vink{flex-direction:row;align-items:center;gap:6px;grid-column:1/-1}
+.fchip:disabled{opacity:1;color:var(--ink-3);border-style:dashed;cursor:not-allowed;background:none}
+.fchip:disabled .dot{opacity:.4}
+svg circle[tabindex]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.rank.sm{position:relative}.rank.sm::after{content:"";position:absolute;inset:-12px}
+.edit{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12.5px}
+.edit label{display:flex;flex-direction:column;gap:2px;color:var(--ink-3)}
+.edit input{border:1px solid var(--line-2);border-radius:6px;padding:5px 7px;background:var(--surface);min-height:32px}
+.edit .wide{grid-column:1/-1}
+.waarom{font-size:12px;color:var(--ink-3);margin-top:10px}
+
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:14px}
+.kpi{padding:12px 16px;display:grid;grid-template-columns:1fr 96px;grid-template-rows:auto auto 1fr;gap:0 10px;align-items:end}.nb{white-space:nowrap}
+.klap{display:none}.park{line-height:1.9}.park .chip{vertical-align:1px}
+.kpi-t{grid-column:1/-1;font-size:12px;color:var(--ink-2);display:flex;justify-content:space-between;gap:6px}
+.kpi-v{font-size:26px;font-weight:680;letter-spacing:-.02em;line-height:1.15}
+.kpi-v small{font-size:13px;font-weight:500;color:var(--ink-3);letter-spacing:0}
+.kpi-d{font-size:12px;color:var(--ink-2);grid-column:1/-1;align-self:start;margin-top:4px}
+.kpi-d b{font-weight:650;color:var(--ink)}
+.kpi svg{width:96px;height:34px;display:block}
+.info{border:none;background:none;color:var(--ink-3);cursor:help;padding:0 2px;font-size:12px}
+
+/* signalen */
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0;align-items:center}
+.filters .sep{width:1px;height:20px;background:var(--line-2);margin:0 4px}
+.fchip{border:1px solid var(--line-2);background:var(--surface);color:var(--ink-2);padding:4px 11px;border-radius:99px;cursor:pointer;font-size:12.5px;display:inline-flex;gap:6px;align-items:center;min-height:30px}
+.fchip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fchip.b[aria-pressed="true"]{background:var(--surface-2);color:var(--ink);border-color:var(--ink-2)}
+.fchip.b[aria-pressed="false"]{opacity:.55}
+table{border-collapse:collapse;width:100%}
+.sig th,.expl th,.bronnen th{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3);font-weight:600;text-align:left;padding:9px 12px;border-bottom:1px solid var(--line-2);white-space:nowrap}
+.sig td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top;font-size:13px}
+.sig tr:last-child td{border-bottom:none}
+.sig .grp{color:var(--ink-2);font-size:12.5px}
+.sig .what b{font-weight:600}
+.sig .d{color:var(--ink-2)}
+.sig .sw{color:var(--ink-2);margin-top:4px}
+.sig td.act{font-weight:500}
+.sig .muted td{color:var(--ink-3)}
+details.more{margin-top:10px}
+details.more summary{cursor:pointer;color:var(--ink-2);font-size:13px;padding:6px 0}
+
+/* verdieping */
+.gbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0 4px;padding:10px 14px}
+.gbar label{font-size:12px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.07em;font-weight:600}
+.gbar select{border:1px solid var(--line-2);background:var(--surface);border-radius:8px;padding:5px 8px;min-height:32px}
+.seg{display:inline-flex;border:1px solid var(--line-2);border-radius:8px;overflow:hidden}
+.seg button{border:none;background:var(--surface);padding:5px 11px;cursor:pointer;color:var(--ink-2);min-height:30px;font-size:12.5px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px;align-items:start}
+.panel{padding:16px 18px}
+.panel h3{font-size:15px;font-weight:650;letter-spacing:-.01em;line-height:1.35;text-wrap:balance}
+.panel .note{font-size:12.5px;color:var(--ink-2);margin:3px 0 10px}
+.panel-h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.heat{font-size:13px}
+.heat th{font-size:11.5px;font-weight:600;color:var(--ink-2);padding:6px 4px;text-align:center;white-space:nowrap}
+.heat th.l{text-align:left}
+.heat td{padding:2px;text-align:center}
+.heat td.l{text-align:left;padding:2px 8px 2px 0;white-space:nowrap}
+.heat td.l,.heat th.l{position:sticky;left:0;background:var(--surface);z-index:1}
+.heat td.l button{background:none;border:none;padding:4px 6px;margin-left:-6px;border-radius:6px;cursor:pointer;text-align:left}
+.heat td.l button:hover{background:var(--surface-2)}
+.heat tr.sel td.l button{font-weight:650;box-shadow:inset 2px 0 0 var(--ink)}
+.cell{display:block;padding:6px 2px;border-radius:5px;min-width:44px;font-variant-numeric:tabular-nums;color:#191918}
+:root[data-theme="dark"] .cell{color:#f1f0ec}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cell{color:#f1f0ec}}
+.cell.na{background:none;color:var(--ink-3)}
+.legend{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12px;color:var(--ink-2);margin-top:10px;align-items:center}
+.legend i{width:14px;height:14px;border-radius:4px;display:inline-block;vertical-align:-3px;margin-right:5px;box-shadow:inset 0 0 0 1px var(--line-2)}
+.legend i.ln{height:3px;width:14px;border-radius:2px;vertical-align:3px}
+svg text{font-family:inherit}
+.chart svg{display:block;overflow:visible;max-width:100%}
+.scroll{overflow-x:auto}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;line-height:1.45;padding:7px 10px;border-radius:8px;display:none;z-index:50;max-width:280px;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.tip b{font-weight:650}
+.tip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.etalage{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:12px}
+.item{padding:11px 13px;display:flex;flex-direction:column;gap:3px;font-size:13px;box-shadow:none}
+.item .p{font-weight:650;font-size:15px}
+.item .g{color:var(--ink-3);font-size:12px}
+.was{color:var(--ink-3);text-decoration:line-through;margin-right:6px;font-weight:400;font-size:12px}
+.expl-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.expl-bar input[type=search]{border:1px solid var(--line-2);border-radius:8px;padding:6px 10px;background:var(--surface);min-width:220px;min-height:32px}
+.expl{font-size:13px;min-width:860px}
+.expl td{padding:7px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.expl td.t{white-space:normal;min-width:220px}
+.expl th button{background:none;border:none;padding:2px 0;margin:0;cursor:pointer;font:inherit;font-weight:600;color:inherit;letter-spacing:inherit;text-transform:inherit}
+.expl th.r,.expl td.r,.bronnen td.r,.bronnen th.r{text-align:right}
+.expl tr.nc td{color:var(--ink-3)}
+.pager{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px;font-size:12.5px;color:var(--ink-2);flex-wrap:wrap}
+.bronnen td{padding:9px 12px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:top}
+.bronnen tr:last-child td{border-bottom:none}
+.st{display:inline-flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap}
+.st.ok{color:var(--ink-2);font-weight:400} .st.afwijkend,.st.fout{color:var(--ink);background:var(--neutral-bg);padding:2px 9px;border-radius:99px}
+.defs{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0 28px;font-size:13px;margin:0}
+.defs div{padding:8px 0;border-bottom:1px solid var(--line)}
+.defs dt{font-weight:650}
+.defs dd{margin:0;color:var(--ink-2)}
+.road{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:12px}
+.road ul{margin:6px 0 0;padding-left:18px;color:var(--ink-2);font-size:13px}
+.log{font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;background:var(--surface-2);border-radius:8px;padding:10px 12px;white-space:pre-wrap;color:var(--ink-2);margin-top:10px}
+footer{color:var(--ink-3);font-size:12px;border-top:1px solid var(--line);padding:16px 0 48px;margin-top:32px}
+.mnav{display:none;gap:2px;overflow-x:auto;margin:0 -4px 8px}.mnav a{white-space:nowrap;text-decoration:none;color:var(--ink-2);padding:5px 10px;border-radius:7px;font-size:13px;min-height:42px;align-items:center;display:inline-flex}
+.banner{background:var(--ink);color:var(--bg);font-size:12.5px;padding:6px 0}
+.banner b{letter-spacing:.05em}
+.banner a{color:inherit;font-weight:600}
+.empty{padding:24px;text-align:center;color:var(--ink-3)}
+
+@media (max-width:1100px){.acties{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.grid2,.road{grid-template-columns:1fr}
+  .nav{order:10;width:100%;margin:0 -4px;overflow-x:auto}.nav a{white-space:nowrap}}
+@media (max-width:720px){
+  .wrap{padding:0 14px}
+  html{scroll-padding-top:64px}
+  .top-in{gap:6px;flex-wrap:nowrap}.top .spacer{display:none}.brand{font-size:14px;white-space:nowrap}
+  .top .nav{display:none}.mnav{display:flex!important}
+  .wk{margin-left:auto}.wk .btn{display:none}
+  .src-pill{min-height:42px;padding:4px 10px}
+  .actie-h{order:0}.actie h3{order:1}.actie .meta,.actie .edit{order:2;margin-top:0}.actie .keten{order:3}.actie-f{order:4}
+  .etalage .item:nth-child(n+5){display:none}
+  .terug{min-height:42px;display:inline-flex;align-items:center}
+  .expl-bar label{min-height:42px}
+  .meer summary{min-height:42px;display:inline-flex;align-items:center}
+  .opvolg .link{min-height:42px}
+  .verdict{grid-template-columns:1fr}.verdict h1{font-size:21px}
+  .brand span{display:none}
+  .btn,.btn.sm,.fchip,.seg button,.wk select,.gbar select,.nav a,.expl-bar input[type=search]{min-height:42px}
+  .btn{min-width:42px}
+  .nav a{display:inline-flex;align-items:center}
+  .link,.info,.heat td.l button,.expl th button,details summary,.expl-bar label{min-height:42px;display:inline-flex;align-items:center}
+  .info{min-width:42px;justify-content:center}
+  .expl-bar label{gap:8px;padding-right:6px}
+  .expl-bar input[type=checkbox]{width:20px;height:20px}
+  .edit{grid-template-columns:1fr}.edit input{min-height:42px}
+  .kpi-v{font-size:22px}
+  .kpis{grid-template-columns:1fr 1fr;gap:8px}.kpi{grid-template-columns:1fr;padding:10px 12px}.kpi svg{width:100%;height:26px;margin-top:4px}.kpi-v small{font-size:11.5px}
+  .klap{display:inline-flex;min-height:42px;align-items:center;order:3;align-self:flex-start}
+  .actie:not(:first-child):not(.open) .keten{display:none}
+  .banner a,.sub a,.park a,.park .link{display:inline-flex;min-height:40px;align-items:center}
+  .skip{min-height:42px;display:inline-flex;align-items:center}
+  .meta div:first-child span,.meta div:last-child span{display:none}.meta div{padding:6px 8px 6px 0}
+  .mnav{margin-bottom:0}.eyebrow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.feiten{font-size:13px}
+  .sig thead{display:none}
+  .sig tr{display:block;padding:12px 14px;border-bottom:1px solid var(--line)}
+  .sig td,.sig th[scope=row]{display:block;padding:2px 0;border:none}
+  .sig td.act::before{content:"Actie: ";color:var(--ink-3);font-weight:400}
+  .src-pill .lbl,.banner .lang{display:none}
+  .telling{width:100%;margin-left:0}
+}
+@media print{
+  @page{size:A4 portrait;margin:12mm 10mm 14mm}
+  :root{--bg:#fff;--surface:#fff;--shadow:none}
+  html{scroll-behavior:auto}
+  body{background:#fff;font-size:9.5px;line-height:1.4}
+  .wrap{max-width:none;padding:0}
+  .top{position:static;backdrop-filter:none;border:none}
+  .banner{position:static;background:none;color:#000;font-size:8px;padding:0;border-bottom:1px solid #999;margin-bottom:4px}.mnav{display:none!important}
+  .banner a,.nav,.wk,.btn,.filters,.expl-bar,.pager,.actie-f,.link,.info,.skip,.gbar,#explorer,#etalage-blok,#besluiten .btn,.road,#roadmap,details.tabel,.seg,.tip,#vorige,footer a{display:none!important}
+  section{padding:10px 0 2px}
+  .card{box-shadow:none;break-inside:avoid;border-color:#bbb}
+  .acties{grid-template-columns:repeat(3,1fr);gap:8px}.actie{padding:10px 12px;gap:6px}.actie h3{font-size:12px}
+  .keten{grid-template-columns:46px 1fr;font-size:9.5px}.keten dt,.meta small{font-size:7.5px}.meta b{font-size:10px}.meta span{font-size:8px}
+  .verdict h1{font-size:18px}.feiten{font-size:10px}
+  .kpis{grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}.kpi{padding:8px 10px;break-inside:avoid}.kpi-v{font-size:16px}.kpi-d,.kpi-t{font-size:8.5px}
+  .waarom,.src{font-size:8px;margin-top:6px}
+  h2{font-size:14px}.sub{font-size:9.5px}
+  #signalen{break-before:page}footer{display:none}.klap{display:none!important}.heat{table-layout:fixed;width:100%}.heat td.l,.heat th.l{width:26%;position:static}.cell{min-width:0!important}.bronnen td,.bronnen th{padding:3px 5px}#park{display:block}
+  .sig td,.sig th[scope=row],.bronnen td{font-size:9px;padding:5px 6px}
+  tr{break-inside:avoid}
+  .grid2{grid-template-columns:1fr 1fr;gap:8px}.panel{padding:10px}
+  .heat{font-size:8.5px}.heat th{font-size:8px;padding:3px 1px}.cell{min-width:0;padding:3px 1px;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .chip,.rank,.dot,.mode,.feiten b{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .scroll{overflow:visible}
+  .defs{grid-template-columns:repeat(5,1fr);font-size:7px;gap:4px 8px;line-height:1.3}#besluiten .sub{display:none}.log{font-size:8px}#definities{break-before:auto}.meer summary{display:none}footer{padding:6px 0 0;margin-top:8px}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#inhoud">Naar de inhoud</a>
+<div class="banner" id="banner"><div class="wrap"><b>DEMODATA</b> — alle cijfers op deze pagina zijn gesimuleerd<span class="lang"> om het ontwerp te tonen; structuur en veldnamen zijn die van de echte tabellen</span>. <a href="/">Naar het live dashboard →</a></div></div>
+<header class="top"><div class="wrap top-in">
+  <div class="brand">Maandagcockpit <span>· concurrentiemonitor terStal</span></div>
+  <span class="mode" id="mode">DEMO</span>
+  <nav class="nav" aria-label="Secties">
+    <a href="#exec">Besluit</a><a href="#signalen">Signalen</a><a href="#verdieping">Verdieping</a><a href="#vertrouwen">Vertrouwen</a>
+  </nav>
+  <span class="spacer"></span>
+  <a class="src-pill" href="#vertrouwen" id="srcpill" title="Bronstatus — detail onder Vertrouwen"></a>
+  <div class="wk" role="group" aria-label="Weekkeuze">
+    <button class="btn" id="wk-prev" aria-label="Vorige week">‹</button>
+    <select id="wk-sel" aria-label="Week"></select>
+    <button class="btn" id="wk-next" aria-label="Volgende week">›</button>
+  </div>
+  <button class="btn" id="thema" aria-label="Donker thema" aria-pressed="false" title="Donker thema aan/uit">◐</button>
+</div></header>
+
+<main class="wrap" id="inhoud" tabindex="-1">
+<nav class="mnav" aria-label="Secties (mobiel)"><a href="#exec">Besluit</a><a href="#signalen">Signalen</a><a href="#verdieping">Verdieping</a><a href="#vertrouwen">Vertrouwen</a></nav>
+<section id="exec" aria-labelledby="verdict-h">
+  <div class="verdict">
+    <div><div class="eyebrow" id="exec-eyebrow"></div><h1 id="verdict-h"></h1><p class="feiten" id="feiten"></p></div>
+  </div>
+  <div class="acties" id="acties"></div>
+  <p class="waarom" id="waarom"></p>
+  <p class="waarom park" id="park"></p>
+  <p class="waarom" id="vorige"></p>
+  <div class="kpis" id="kpis"></div>
+  <p class="src" id="kpi-src"></p>
+</section>
+
+<section id="signalen" aria-labelledby="sig-h">
+  <div class="eyebrow">Wat veranderde → wat betekent het → wat doen we</div>
+  <h2 id="sig-h"></h2>
+  <p class="sub">Alleen bewegingen boven de drempels, gerangschikt op prioriteit (signaalsterkte × blootstelling van ons eigen assortiment). Elk signaal krijgt een oordeel via een vaste regel — zie <a href="#definities">definities</a>.</p>
+  <div class="filters" id="sig-filters" role="group" aria-label="Filter signalen"></div>
+  <div class="card scroll"><table class="sig" id="sig-tbl"></table></div>
+  <div id="sig-extra"></div>
+  <p class="src" id="sig-src"></p>
+</section>
+
+<section id="verdieping" aria-labelledby="vd-h">
+  <div class="eyebrow">Verdieping — het bewijs achter de acties</div>
+  <h2 id="vd-h"></h2>
+  <div class="card gbar">
+    <label for="groep-sel">Groep</label><select id="groep-sel"></select>
+    <span class="spacer"></span>
+    <label id="basis-l">Prijsbasis</label>
+    <div class="seg" role="group" aria-labelledby="basis-l" id="basis-seg">
+      <button data-b="artikel" aria-pressed="true">per artikel</button><button data-b="stuk" aria-pressed="false">per stuk</button>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="card panel"><h3 id="heat-h"></h3><p class="note" id="heat-n"></p><div class="scroll"><table class="heat" id="heat"></table></div>
+      <div class="legend" id="heat-leg"></div><p class="src" id="heat-src"></p></div>
+    <div class="card panel"><h3 id="lad-h"></h3><p class="note" id="lad-n"></p><div class="chart" id="ladder"></div><details class="tabel" id="lad-tbl"></details><p class="src" id="lad-src"></p></div>
+  </div>
+  <div class="grid2">
+    <div class="card panel"><div class="panel-h"><h3 id="tr1-h"></h3>
+      <div class="seg" role="group" aria-label="Schaal omvang" id="omv-seg"><button data-m="abs" aria-pressed="true">aantal</button><button data-m="idx" aria-pressed="false">index</button></div></div>
+      <p class="note" id="tr1-n"></p><div class="chart" id="tr-omvang"></div><details class="tabel" id="tr-omvang-tbl"></details></div>
+    <div class="card panel"><h3 id="tr2-h"></h3><p class="note" id="tr2-n"></p><div class="chart" id="tr-prijs"></div><details class="tabel" id="tr-prijs-tbl"></details></div>
+  </div>
+  <div class="legend" id="tr-leg"></div>
+  <p class="src" id="tr-src"></p>
+
+  <div style="margin-top:28px" id="etalage-blok"><h3 id="eta-h" style="font-size:17px;font-weight:650;letter-spacing:-.01em"></h3>
+    <p class="sub" id="eta-n"></p><div class="etalage" id="etalage"></div><p class="src" id="eta-src"></p></div>
+
+  <div style="margin-top:28px" id="explorer"><h3 id="expl-h" tabindex="-1" style="font-size:17px;font-weight:650;letter-spacing:-.01em"></h3>
+    <div class="filters" id="bron-filter" role="group" aria-label="Filter op bron"></div>
+    <div class="expl-bar">
+      <input type="search" id="q" placeholder="Zoek op artikelnaam, kleur of artnr" aria-label="Zoek artikelen">
+      <label><input type="checkbox" id="f-groep" checked> alleen gekozen groep</label>
+      <label><input type="checkbox" id="f-nieuw"> alleen nieuw</label>
+      <label><input type="checkbox" id="f-sale"> alleen afgeprijsd</label>
+      <label><input type="checkbox" id="f-prijs"> prijs gewijzigd deze week</label>
+      <label><input type="checkbox" id="f-alle"> alle velden</label>
+      <span class="spacer"></span><a class="terug" href="#exec">↑ terug naar de acties</a><button class="btn sm" id="csv">Export CSV</button>
+    </div>
+    <div class="card"><div class="scroll"><table class="expl" id="expl"></table></div><div class="pager" id="pager"></div></div>
+    <p class="src" id="expl-src"></p></div>
+</section>
+
+<section id="vertrouwen" aria-labelledby="vt-h">
+  <div class="eyebrow">Vertrouwen — mag je deze cijfers geloven?</div>
+  <h2 id="vt-h"></h2>
+  <p class="sub">Alleen bronnen met status <b>ok</b> tellen mee in kerncijfers, signalen, index, ladder en acties (kwaliteitspoort). Online assortiment is niet het schap: trends zijn betrouwbaar, absolute aantallen een ondergrens.</p>
+  <div class="card scroll" style="margin-top:12px"><table class="bronnen" id="bronnen"></table></div>
+  <p class="src" id="vt-src"></p>
+
+  <div style="margin-top:28px" id="besluiten"><h3 style="font-size:17px;font-weight:650" id="log-h"></h3>
+    <p class="sub">Akkoord, aangepast of verworpen — in de notatie van <code>reports/besluiten.md</code>, zodat de opsteller het direct kan overnemen. Opslag: alleen in deze browser.</p>
+    <div class="log" id="log"></div>
+    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="log-copy">Kopieer</button><button class="btn sm" id="log-json">Download alle besluiten (JSON)</button><button class="btn sm ghost" id="log-reset">Wis besluiten van deze week</button></div></div>
+
+  <div style="margin-top:28px" id="definities"><h3 style="font-size:17px;font-weight:650">Definities, eenheden en drempels</h3>
+    <dl class="defs" id="defs"></dl></div>
+
+  <div style="margin-top:28px" id="roadmap"><h3 style="font-size:17px;font-weight:650">Wat de cockpit nu doet, en wat nog niet</h3>
+    <div class="road">
+      <div class="card panel"><span class="chip kans">nu in deze cockpit</span><ul><li>3 weekacties uit signaalregels, met eigenaar, impact, deadline</li><li>Prijssignalen bevestigd met price_events (mixeffect eruit)</li><li>Oordeel per signaal: bedreiging / kans / niets doen</li><li>Prijsindex, prijzenladder met berekend onbezet veld, trends, instroom, explorer</li><li>Kwaliteitspoort zichtbaar: alleen ok-bronnen tellen mee</li></ul></div>
+      <div class="card panel"><span class="chip niets">volgende stap</span><ul><li>Live-koppeling valideren op productiedata (adapter staat klaar)</li><li>Besluitenlog centraal opslaan i.p.v. per browser</li><li>Eigenaren per groep beheren (nu: rollen als voorstel)</li><li>Per actie de geraakte eigen artikelen aanwijzen (KVI-lijst)</li></ul></div>
+      <div class="card panel"><span class="chip niets">later — als de basis bewijst</span><ul><li>KVI-watchlist: alert bij elke centwijziging op bekende-prijs-artikelen</li><li>Seizoenskalender-overlay (weken tot feestdagen)</li><li>Koppeling eigen omzet/marge: impact in € i.p.v. blootstelling</li><li>Actielog: welk signaal leidde tot welk resultaat</li></ul></div>
+    </div></div>
+</section>
+<footer id="foot"></footer>
+</main>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   Maandagcockpit v2 — statisch, geen build, geen afhankelijkheden in demomodus.
+   Datalaag (DATA) gebruikt exact de veldnamen van de bestaande tabellen/views:
+   retailers, weekly_stats, v_artikelen_week, price_events, scrape_runs.
+   Drempels zijn overgenomen uit scraper/report.py en scraper/signals.py.
+   ============================================================ */
+const MIN_GROUP=8, COUNT_SIGNAL=.15, MEDIAN_SIGNAL=.05, ENTRY_SIGNAL=.08, SALE_SIGNAL=.10;
+const MIN_GROUP_MAIL=15, OMVANG_MIN_ABS=10, OPRUIMING_SALE=.60, PERSISTENTIE={1:1,2:1.5,3:2};
+const INSTROOM_MIN=10, INSTROOM_AANDEEL=.15, GAP_RATIO=1.30, GAP_MIN_PUNT=2, GAP_MIN_EIGEN=15, GAP_RATIO_CAP=.5;
+const MULTIPACK_MIN=.10, MIX_MIN_AANDEEL=.05, MIX_MIN_ART=3;
+const EIGEN="terstal";
+const SLOTS={terstal:1,zeeman:2,wibra:3,primark:4,action:5,hema:6,"c-and-a":7,kik:8};
+const VOLGORDE=["terstal","zeeman","wibra","kik","primark","action","hema","c-and-a"];
+const LS_EIG="maandagcockpit-eigenaren";
+const eigenaren=()=>{try{return JSON.parse(localStorage.getItem(LS_EIG)||"{}");}catch{return {};}};
+const eigenaarVan=aud=>eigenaren()[aud]||EIGENAAR[aud]||"Inkoopmanager";
+const EIGENAAR={dames:"Inkoper dames",heren:"Inkoper heren",meisjes:"Inkoper kids & baby",jongens:"Inkoper kids & baby",baby:"Inkoper kids & baby",kinderen:"Inkoper kids & baby"};
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nf0=new Intl.NumberFormat("nl-NL",{maximumFractionDigits:0});
+const eur=v=>v==null?"–":"€"+Number(v).toFixed(2).replace(".",",");
+const eurK=v=>{const s=eur(v);return s.endsWith(",00")?s.slice(0,-3):s;};
+const pct=(v,d=0)=>v==null?"–":(v*100).toFixed(d).replace(".",",")+"%";
+const sgn=(v,d=0)=>{const r=+Math.abs(v).toFixed(d);return (r===0?"±":v>0?"+":"−")+r.toFixed(d).replace(".",",");};
+const col=rid=>SLOTS[rid]?`var(--s${SLOTS[rid]})`:"var(--ink-3)";
+const isoWeek=d=>{const t=new Date(d+"T00:00:00Z");const day=(t.getUTCDay()+6)%7;t.setUTCDate(t.getUTCDate()-day+3);const y=t.getUTCFullYear();const j=new Date(Date.UTC(y,0,4));return {y,w:1+Math.round(((t-j)/864e5-3+((j.getUTCDay()+6)%7))/7)};};
+const wk=d=>"wk "+isoWeek(d).w;
+const addDays=(d,n)=>{const t=new Date(d+"T00:00:00Z");t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10);};
+const dagen=["zo","ma","di","wo","do","vr","za"];
+const datum=d=>{const t=new Date(d+"T00:00:00Z");return `${dagen[t.getUTCDay()]} ${String(t.getUTCDate()).padStart(2,"0")}-${String(t.getUTCMonth()+1).padStart(2,"0")}`;};
+const nlTijd=ts=>new Intl.DateTimeFormat("nl-NL",{timeZone:"Europe/Amsterdam",weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}).format(new Date(ts))+" NL-tijd";
+const gnaam=(a,t)=>`${a} / ${t}`;
+const quant=(arr,q)=>{if(!arr.length)return null;const a=[...arr].sort((x,y)=>x-y);const p=(a.length-1)*q,lo=Math.floor(p),hi=Math.ceil(p);return +(a[lo]+(a[hi]-a[lo])*(p-lo)).toFixed(2);};
+
+/* ---------------- DEMODATA (gesimuleerd, deterministisch) ---------------- */
+function demoData(){
+  let seed=20261207;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+  const pick=a=>a[Math.floor(rnd()*a.length)];
+  const wpick=pts=>{const tot=pts.reduce((s,p)=>s+p[1],0);let r=rnd()*tot;for(const p of pts){r-=p[1];if(r<=0)return p[0];}return pts[0][0];};
+  const weeks=[];for(let i=7;i>=0;i--)weeks.push(addDays("2026-12-07",-7*i));
+  const retailers=[["terstal","terStal","referentie"],["zeeman","Zeeman","kern"],["wibra","Wibra","kern"],["primark","Primark","kern"],["action","Action","kern"],["hema","HEMA","kern"],["c-and-a","C&A","kern"],["kik","KiK","breed"]].map(([id,name,segment])=>({id,name,segment,enabled:true}));
+  const T=["ondergoed","nachtmode","sokken & panty's"],A=["dames","heren","meisjes","jongens","baby"];
+  const PP={
+    terstal:[[[3.99,2],[5.99,4],[8.99,3],[12.99,1]],[[12.99,2],[14.99,1],[17.99,4]],[[2.99,2],[3.99,3],[5.99,2]]],
+    zeeman:[[[2.49,2],[2.99,3],[3.99,4],[4.99,3],[6.99,1]],[[7.99,2],[9.99,3],[12.99,1]],[[1.99,3],[2.49,2],[2.99,3],[3.99,1]]],
+    kik:[[[2.49,2],[3.49,3],[4.49,4],[4.99,2],[5.99,1]],[[6.99,2],[8.99,3],[11.99,1]],[[1.99,2],[2.99,3],[3.99,1]]],
+    primark:[[[3,1],[4,2],[5,3],[6,4],[10,1],[14,1]],[[9,2],[12,3],[14,2],[20,1]],[[2.5,2],[3.5,3],[5,2]]],
+    "c-and-a":[[[4.99,2],[5.99,3],[6.99,3],[13.99,2],[15.99,1]],[[14.99,2],[19.99,3],[24.99,2]],[[4.99,2],[6.99,3],[9.99,1]]],
+    wibra:[[[2.99,3],[3.99,3],[5.99,2]],[[7.99,2],[9.99,3]],[[1.49,2],[2.49,3],[3.49,1]]],
+    action:[[[2.49,2],[3.95,3],[4.95,1]],[[6.95,1]],[[1.99,2],[3.49,3]]],
+    hema:[[[12.5,3],[15,2],[17.5,1]],[[20,2],[25,2]],[[3.5,2],[5,3],[7,1]]]};
+  const N={ // per doelgroep [ondergoed, nachtmode, sokken]
+    terstal:[[115,38,35],[43,12,18],[17,19,22],[16,9,12],[0,10,10]],
+    zeeman:[[150,33,106],[62,18,39],[60,30,30],[55,28,25],[0,43,29]],
+    kik:[[140,28,20],[67,13,45],[50,24,28],[30,18,20],[0,16,34]],
+    primark:[[260,120,90],[100,60,64],[45,34,30],[40,25,25],[0,0,0]],
+    "c-and-a":[[150,30,25],[30,18,30],[20,40,12],[18,35,12],[0,42,35]],
+    wibra:[[41,10,14],[9,4,8],[10,6,8],[8,5,6],[0,6,29]],
+    action:[[12,2,18],[9,2,16],[3,0,10],[3,0,9],[0,0,6]],
+    hema:[[30,12,23],[14,9,10],[10,17,11],[9,16,10],[0,9,13]]};
+  const ITEMS=[{dames:["hipsters","slips","bh","bralette","hemdje","string"],heren:["boxershorts","boxers","slips","singlet","T-shirt"],meisjes:["slips","hemdjes","hipsters"],jongens:["boxers","slips","hemdjes"],baby:["rompers"]},
+    {dames:["pyjama","nachthemd","shortama","pyjamabroek"],heren:["pyjama","shortama","pyjamabroek"],meisjes:["pyjama","nachthemd","shortama"],jongens:["pyjama","shortama"],baby:["pyjama","slaapzak","boxpak"]},
+    {dames:["sokken","sneakersokken","panty","kniekousen"],heren:["sokken","sneakersokken","werksokken"],meisjes:["sokken","maillot","kniekousen"],jongens:["sokken","sneakersokken"],baby:["sokjes","maillot"]}];
+  const DESC=["katoen","uni","print","basic","seamless","rib","flanel","jersey","bamboe","gestreept","stretch","microfiber"];
+  const KLEUR=["zwart","wit","navy","grijs melange","roze","assorti","blauw","groen","ecru","bordeaux"];
+  const MATEN={dames:"S, M, L, XL",heren:"M, L, XL, XXL",meisjes:"104, 116, 128, 140",jongens:"104, 116, 128, 140",baby:"62, 68, 74, 80"};
+  const PACK=[[[1,3],[2,3],[3,4],[5,2]],[[1,9],[2,1]],[[1,2],[2,3],[3,3],[5,3]]];
+  const arts=[];let serial=1000;
+  const mk=(rid,ai,ti,w,vast)=>{const aud=A[ai],type=T[ti],pack=wpick(PACK[ti]);const item=pick(ITEMS[ti][aud]);
+    const kid=ai>=2,pts=PP[rid][ti],sub=!kid||pts.length<3?pts:({terstal:1,primark:1,"c-and-a":1}[rid]?pts.slice(0,-1):({kik:1,wibra:1}[rid]?pts.slice(1):pts));
+    const price=vast??wpick(sub);
+    const a={rid,key:`${rid.slice(0,3).toUpperCase()}-${serial++}`,aud,type,pack,color:pick(KLEUR),sizes:MATEN[aud],
+      title:`${aud[0].toUpperCase()+aud.slice(1)} ${item} ${pick(DESC)}${pack>1?(ti===2?` ${pack} paar`:` ${pack}-pack`):""}`,
+      cat:`${aud}/${type.split(" ")[0]}/${item}`,first:w,price:Array(8).fill(null),was:Array(8).fill(null)};
+    a.price[w]=price;arts.push(a);return a;};
+  const actief=(w,f)=>arts.filter(a=>a.price[w]!=null&&f(a));
+  // week 0
+  for(const rid in N)N[rid].forEach((row,ai)=>row.forEach((n,ti)=>{for(let i=0;i<n;i++){const a=mk(rid,ai,ti,0);
+    const saleKans={ "c-and-a":.18,kik:.10,terstal:.08,wibra:.03}[rid]||0;if(rnd()<saleKans){a.was[0]=a.price[0];a.price[0]=+(a.price[0]*.75).toFixed(2);}}}));
+  for(let w=1;w<8;w++){
+    for(const a of arts.slice()){ if(a.price[w-1]==null)continue;
+      if(rnd()<.012){ // uitstroom, vervangen door instroom
+        if(rnd()<.9){const ai=A.indexOf(a.aud),ti=T.indexOf(a.type);mk(a.rid,ai,ti,w,a.was[w-1]??a.price[w-1]);} continue; }
+      a.price[w]=a.price[w-1];a.was[w]=a.was[w-1]; }
+    // --- scripts: de verhaallijnen van de demo ---
+    if(w>=5)for(let i=0;i<10;i++)mk("primark",2,1,w);                         // Primark bouwt meisjes/nachtmode uit
+    if(w===6)actief(w,a=>a.rid==="terstal"&&a.aud==="dames"&&a.type==="ondergoed"&&a.was[w]==null).forEach(a=>{if(rnd()<.32){a.was[w]=a.price[w];a.price[w]=+(a.price[w]*.8).toFixed(2);}});
+    if(w===7){
+      actief(w,a=>a.rid==="terstal"&&a.aud==="dames"&&a.type==="ondergoed"&&a.was[w]!=null&&a.was[w-1]!=null&&a.was[5]==null).forEach(a=>{a.price[w]=a.was[w];a.was[w]=null;}); // einde eigen actie
+      actief(w,a=>a.rid==="kik"&&a.aud==="heren"&&a.type==="ondergoed"&&a.was[w]==null).forEach(a=>{if(a.price[w]===4.49)a.price[w]=3.89;else if(a.price[w]===4.99)a.price[w]=4.29;});
+      actief(w,a=>a.rid==="zeeman"&&a.aud==="dames"&&a.type==="sokken & panty's").forEach(a=>{if(a.price[w]===1.99)a.price[w]=2.49;});
+      actief(w,a=>a.rid==="c-and-a"&&a.aud==="heren"&&a.type==="nachtmode"&&a.was[w]==null).forEach(a=>{if(a.price[w]===19.99)a.price[w]=17.99;});
+      let wis=0;actief(w,a=>a.rid==="zeeman"&&a.aud==="meisjes"&&a.type==="ondergoed").forEach(a=>{if(wis<12){const pr=a.was[w]??a.price[w];a.price[w]=null;a.was[w]=null;mk("zeeman",2,0,w,pr);wis++;}});
+      let weg=0;actief(w,a=>a.rid==="c-and-a"&&a.aud==="baby"&&a.type==="nachtmode").forEach(a=>{if(weg<11){a.price[w]=null;a.was[w]=null;weg++;}});
+      actief(w,a=>a.rid==="kik"&&a.aud==="dames"&&a.type==="ondergoed"&&a.was[w]==null).forEach(a=>{if(rnd()<.30){a.was[w]=a.price[w];a.price[w]=+(a.price[w]*.75).toFixed(2);}});
+    }
+  }
+  // kwaliteitspoort: HEMA wk 50 geblokkeerd (geen weekfoto), Action afwijkend
+  const laatste=7;arts.forEach(a=>{if(a.rid==="hema"){a.price[laatste]=null;a.was[laatste]=null;}});
+  const weekly_stats=[],eventsPerWeek=weeks.map(()=>[]),artPerWeek=weeks.map(()=>[]);
+  weeks.forEach((week,w)=>{const g=new Map();
+    for(const a of arts){const p=a.price[w],pp=w?a.price[w-1]:null;
+      const hemaGat=a.rid==="hema"&&w===laatste;
+      if(w&&!hemaGat){let ev=null;
+        if(p!=null&&pp==null)ev=a.first===w?"new":"back";else if(p==null&&pp!=null)ev="gone";
+        else if(p!=null&&pp!=null){const s=a.was[w]!=null,ps=a.was[w-1]!=null;if(s&&!ps)ev="promo_start";else if(!s&&ps)ev="promo_end";else if(p<pp)ev="price_down";else if(p>pp)ev="price_up";}
+        if(ev)eventsPerWeek[w].push({retailer_id:a.rid,product_key:a.key,week,event:ev,price:p,was_price:a.was[w],prev_price:pp});
+        if(ev==="gone"){const k=a.rid+"|"+a.aud+"|"+a.type;if(!g.has(k))g.set(k,{rid:a.rid,aud:a.aud,type:a.type,l:[],nw:0,gn:0});g.get(k).gn++;}}
+      if(p==null)continue;
+      const k=a.rid+"|"+a.aud+"|"+a.type;if(!g.has(k))g.set(k,{rid:a.rid,aud:a.aud,type:a.type,l:[],nw:0,gn:0});
+      const o=g.get(k);o.l.push(a);if(w&&a.first===w)o.nw++;
+      artPerWeek[w].push({bron:a.rid,week,artnr:a.key,artnaam:a.title,hoofdcategorie:a.aud,categorie:a.type,bron_categorie:a.cat,kleur:a.color,maten:a.sizes,
+        stuks_per_verpakking:a.pack,van_prijs:a.was[w],voor_prijs:p,prijs_per_stuk:+(p/a.pack).toFixed(2),actie:a.was[w]!=null?`-${Math.round((1-p/a.was[w])*100)}%`:null,url:null});}
+    for(const o of g.values()){const pr=o.l.map(a=>a.price[w]),un=o.l.map(a=>a.price[w]/a.pack),sale=o.l.filter(a=>a.was[w]!=null);
+      if(!o.l.length&&!o.gn)continue;
+      weekly_stats.push({retailer_id:o.rid,week,audience:o.aud,product_type:o.type,active_count:o.l.length,new_count:o.nw,gone_count:o.gn,
+        price_min:pr.length?Math.min(...pr):null,price_p25:quant(pr,.25),price_median:quant(pr,.5),price_p75:quant(pr,.75),price_p90:quant(pr,.9),
+        price_avg:pr.length?+(pr.reduce((s,v)=>s+v,0)/pr.length).toFixed(2):null,sale_share:o.l.length?+(sale.length/o.l.length).toFixed(4):0,
+        avg_discount_pct:sale.length?+(sale.reduce((s,a)=>s+(1-a.price[w]/a.was[w])*100,0)/sale.length).toFixed(1):null,
+        unit_price_median:quant(un,.5),unit_price_p25:quant(un,.25),multipack_share:o.l.length?+(o.l.filter(a=>a.pack>1).length/o.l.length).toFixed(4):0});}
+  });
+  const STRAT={terstal:"sitemap_pages",zeeman:"listing+firecrawl",wibra:"firecrawl",primark:"listing",action:"render",hema:"firecrawl","c-and-a":"render",kik:"firecrawl"};
+  const scrape_runs=[];weeks.forEach((week,w)=>retailers.forEach((r,i)=>{
+    let status="ok",note="",found=arts.filter(a=>a.rid===r.id&&a.price[w]!=null).length;
+    if(w===laatste&&r.id==="hema"){status="fout";note="HTTP 403 op 9 van 12 categoriepagina's — bot-bescherming; niet verwerkt";found=31;}
+    if(w===laatste&&r.id==="action"){status="afwijkend";note="tellercontrole: 78 artikelen gevonden waar de site er 131 meldt (<60%); niet verwerkt";found=78;}
+    scrape_runs.push({retailer_id:r.id,week,run_at:`${week}T0${1+(i>4?1:0)}:${String(7+i*6).padStart(2,"0")}:00Z`,strategy:STRAT[r.id],products_found:found,status,note});}));
+  // een afgekeurde run komt niet door de kwaliteitspoort: geen weekfoto (v_artikelen_week) en geen price_events voor die bron/week
+  const okRun=(rid,w)=>scrape_runs.some(r=>r.retailer_id===rid&&r.week===w&&r.status==="ok");
+  return {mode:"demo",retailers,weeks,weekly_stats:weekly_stats.filter(r=>okRun(r.retailer_id,r.week)),scrape_runs,artikelen:async w=>(artPerWeek[weeks.indexOf(w)]||[]).filter(a=>okRun(a.bron,w)),events:async w=>(eventsPerWeek[weeks.indexOf(w)]||[]).filter(e=>okRun(e.retailer_id,w))};
+}
+
+/* ---------------- LIVE-adapter (Supabase, zelfde tabellen als dashboard/index.html) ---------------- */
+async function liveData(){
+  const load=src=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>no(new Error("kan "+src+" niet laden"));document.head.appendChild(s);});
+  await load("config.js");
+  if(!window.MONITOR_CONFIG)throw new Error("config.js ontbreekt");
+  await load("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js");
+  const sb=window.supabase.createClient(MONITOR_CONFIG.url,MONITOR_CONFIG.anonKey);
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session)throw new Error("niet ingelogd — log eerst in op het live dashboard");
+  const all=async q=>{const out=[];for(let from=0;from<60000;from+=1000){const {data,error}=await q().range(from,from+999);if(error)throw error;out.push(...data);if(data.length<1000)break;}return out;};
+  const one=async q=>{const {data,error}=await q;if(error)throw error;return data;};
+  const wks=(await one(sb.from("v_weeks").select("week").order("week",{ascending:false}).limit(8))).map(r=>r.week).reverse();
+  if(!wks.length)throw new Error("nog geen weken in weekly_stats");
+  const [retailers,weekly_stats,scrape_runs]=await Promise.all([
+    one(sb.from("retailers").select("*")),
+    all(()=>sb.from("weekly_stats").select("*").gte("week",wks[0]).order("week").order("retailer_id").order("audience").order("product_type")),
+    all(()=>sb.from("scrape_runs").select("*").gte("week",wks[0]).order("id"))]);
+  const num=["price_min","price_p25","price_median","price_p75","price_p90","price_avg","sale_share","avg_discount_pct","unit_price_median","unit_price_p25","multipack_share"];
+  weekly_stats.forEach(r=>num.forEach(k=>{if(r[k]!=null)r[k]=+r[k];}));
+  const cacheA={},cacheE={};
+  return {mode:"live",retailers:retailers.filter(r=>SLOTS[r.id]).map(r=>({...r,name:r.id===EIGEN?"terStal":r.name})),weeks:wks,weekly_stats,scrape_runs,
+    artikelen:w=>cacheA[w]??=all(()=>sb.from("v_artikelen_week").select("*").eq("week",w).order("bron").order("artnr")).then(rows=>rows.map(r=>({...r,van_prijs:r.van_prijs==null?null:+r.van_prijs,voor_prijs:+r.voor_prijs,prijs_per_stuk:+r.prijs_per_stuk}))),
+    events:w=>cacheE[w]??=all(()=>sb.from("price_events").select("retailer_id,product_key,week,event,price,was_price,prev_price").eq("week",w).order("id"))};
+}
+
+/* ---------------- model: afgeleide cijfers ---------------- */
+let D,S={week:null,groep:null,basis:"artikel",omv:"abs",sigF:"actie",sigT:"alle",bronnen:null,q:"",fGroep:true,fNieuw:false,fSale:false,fAlle:false,sort:["bron",1],page:0,edit:null};
+let M={}; // model voor de gekozen week
+const naam=rid=>D.retailers.find(r=>r.id===rid)?.name||rid;
+const stat=(rid,week,aud,type)=>M.idx.get(`${rid}|${week}|${aud}|${type}`);
+function runStatus(rid,week){let last=null;for(const r of D.scrape_runs)if(r.retailer_id===rid&&r.week===week)last=r;return last;}
+const teltMee=(rid,week)=>runStatus(rid,week)?.status==="ok";
+
+function bouwModel(){
+  const w=S.week,wi=D.weeks.indexOf(w),pw=wi>0?D.weeks[wi-1]:null;
+  M={w,pw,idx:new Map()};
+  for(const r of D.weekly_stats)M.idx.set(`${r.retailer_id}|${r.week}|${r.audience}|${r.product_type}`,r);
+  const rids=VOLGORDE.filter(id=>D.retailers.some(r=>r.id===id));
+  M.rids=rids;M.conc=rids.filter(r=>r!==EIGEN);
+  M.telt=new Set(rids.filter(r=>teltMee(r,w)));
+  M.teltVorig=new Set(pw?rids.filter(r=>teltMee(r,pw)):[]);
+  M.concTelt=M.conc.filter(r=>M.telt.has(r));
+  M.lfl=M.concTelt.filter(r=>M.teltVorig.has(r)); // like-for-like: telt in beide weken mee
+  const rows=wk=>D.weekly_stats.filter(r=>r.week===wk);
+  M.cur=rows(w);M.prev=pw?rows(pw):[];
+  M.eigenTot=M.cur.filter(r=>r.retailer_id===EIGEN).reduce((s,r)=>s+r.active_count,0);
+  // groepen waarin terStal meetelt (≥ MIN_GROUP)
+  M.groepen=M.cur.filter(r=>r.retailer_id===EIGEN&&r.active_count>=MIN_GROUP).sort((a,b)=>b.active_count-a.active_count).map(r=>({aud:r.audience,type:r.product_type,key:gnaam(r.audience,r.product_type),n:r.active_count}));
+  if(!S.groep||!M.groepen.some(g=>g.key===S.groep))S.groep=M.groepen[0]?.key||null;
+  M.kpi=kerncijfers();
+}
+const veldPrijs=()=>S.basis==="stuk"?"unit_price_median":"price_median";
+function index(rid,week,aud,type,veld="price_median"){const c=stat(rid,week,aud,type),o=stat(EIGEN,week,aud,type);
+  if(!c||!o||c.active_count<MIN_GROUP||o.active_count<MIN_GROUP||!o[veld]||c[veld]==null)return null;return Math.round(c[veld]/o[veld]*100);}
+
+function kerncijfers(){
+  const perWeek=(wk,set)=>{const rs=D.weekly_stats.filter(r=>r.week===wk&&set.includes(r.retailer_id));
+    const n=rs.reduce((s,r)=>s+r.active_count,0);
+    const idxs=[];let iw=0,ww=0;for(const r of rs){const i=index(r.retailer_id,wk,r.audience,r.product_type);if(i!=null){idxs.push(i);const n=stat(EIGEN,wk,r.audience,r.product_type).active_count;iw+=i*n;ww+=n;}}
+    return {n,sale:n?rs.reduce((s,r)=>s+r.sale_share*r.active_count,0)/n:null,inn:rs.reduce((s,r)=>s+r.new_count,0),uit:rs.reduce((s,r)=>s+r.gone_count,0),index:ww?Math.round(iw/ww):null,nIdx:idxs.length};};
+  const cur=perWeek(M.w,M.lfl.length?M.lfl:M.concTelt),prev=M.pw?perWeek(M.pw,M.lfl):null;
+  const curAll=perWeek(M.w,M.concTelt);
+  const reeks=D.weeks.slice(0,D.weeks.indexOf(M.w)+1).map(wk=>perWeek(wk,(M.lfl.length?M.lfl:M.concTelt).filter(r=>teltMee(r,wk))));
+  const eigen=wk=>{const rs=D.weekly_stats.filter(r=>r.week===wk&&r.retailer_id===EIGEN);const n=rs.reduce((s,r)=>s+r.active_count,0);
+    return {n,sale:n?rs.reduce((s,r)=>s+r.sale_share*r.active_count,0)/n:null,inn:rs.reduce((s,r)=>s+r.new_count,0),uit:rs.reduce((s,r)=>s+r.gone_count,0)};};
+  const prevAll=M.pw?perWeek(M.pw,M.conc.filter(r=>M.teltVorig.has(r))):null;
+  return {cur,prev,prevAll,curAll,reeks,eigen:eigen(M.w),eigenPrev:M.pw?eigen(M.pw):null};
+}
+
+/* signalen: port van scraper/signals.py::signalen + so-what-regels */
+function richting(cv,pv,drempel,abs){if(cv==null||pv==null)return [0,0];let d;if(abs)d=cv-pv;else{if(pv===0)return [0,0];d=(cv-pv)/pv;}return Math.abs(d)<drempel?[0,d]:[d>0?1:-1,d];}
+function signalen(){
+  if(!M.pw)return [];
+  const wi=D.weeks.indexOf(M.w),out=[];
+  const soorten=[["omvang","active_count",COUNT_SIGNAL,false],["mediaan","price_median",MEDIAN_SIGNAL,false],["instap","price_p25",ENTRY_SIGNAL,false],["sale","sale_share",SALE_SIGNAL,true]];
+  for(const c of M.cur){const rid=c.retailer_id,aud=c.audience,type=c.product_type;if(!SLOTS[rid])continue;
+    const p=stat(rid,M.pw,aud,type);if(!p)continue;const n=c.active_count,pn=p.active_count;let heeftOmvang=false;
+    for(const [soort,veld,drempel,abs] of soorten){let r,d;
+      if(soort==="omvang"){if(Math.max(n,pn)<MIN_GROUP||pn===0)continue;[r,d]=richting(n,pn,drempel);if(!r||Math.abs(n-pn)<5)continue;heeftOmvang=true;}
+      else{if(Math.min(n,pn)<MIN_GROUP)continue;[r,d]=richting(c[veld],p[veld],drempel,abs);if(!r)continue;}
+      let weken=1;for(let i=wi-1;i>0;i--){const a=stat(rid,D.weeks[i],aud,type),b=stat(rid,D.weeks[i-1],aud,type);if(!a||!b)break;
+        const [r2]=richting(a[veld],b[veld],drempel/2,abs);if(r2!==r)break;weken++;}
+      weken=Math.min(weken,3);
+      const verpakking=(soort==="mediaan"||soort==="instap")&&r>0&&d>=.25&&c.unit_price_median&&p.unit_price_median&&Math.abs(c.unit_price_median-p.unit_price_median)/p.unit_price_median<=.05&&(c.multipack_share-p.multipack_share)>=.30;
+      const bronOk=M.telt.has(rid)&&M.teltVorig.has(rid);
+      const betrouwbaar=Math.min(n,pn)>=MIN_GROUP_MAIL&&bronOk&&(soort!=="omvang"||Math.abs(n-pn)>=OMVANG_MIN_ABS);
+      let score=Math.abs(d)*100*Math.log(n+1)*PERSISTENTIE[weken];if(verpakking)score*=.3;
+      out.push({id:`${rid}|${aud}|${type}|${soort}`,rid,aud,type,soort,r,d,van:soort==="omvang"?pn:p[veld],naar:soort==="omvang"?n:c[veld],n,pn,weken,tag:{1:"nieuw",2:"houdt aan",3:"trend"}[weken],betrouwbaar,bronOk,verpakking,score,c,p});}
+    // instroom zonder omvangsignaal: collectiewissel (cockpitregel)
+    if(!heeftOmvang&&c.new_count>=INSTROOM_MIN&&n>=MIN_GROUP&&c.new_count/n>=INSTROOM_AANDEEL){
+      const bronOk=M.telt.has(rid)&&M.teltVorig.has(rid);
+      out.push({id:`${rid}|${aud}|${type}|instroom`,rid,aud,type,soort:"instroom",r:1,d:c.new_count/n,van:pn,naar:n,n,pn,weken:1,tag:"nieuw",betrouwbaar:n>=MIN_GROUP_MAIL&&bronOk,bronOk,verpakking:false,score:c.new_count/n*100*Math.log(n+1)*.5,c,p});}
+  }
+  // 1) prijssignaal bevestigen met price_events: zonder prijswijzigingen is het een mixeffect
+  const grpVan=new Map(M.arts.map(a=>[a.bron+"|"+a.artnr,a.hoofdcategorie+"|"+a.categorie]));
+  const ev=new Map();for(const e of M.events){const g=grpVan.get(e.retailer_id+"|"+e.product_key);if(!g)continue;const k=e.retailer_id+"|"+g;
+    if(!ev.has(k))ev.set(k,{op:0,neer:0});const o=ev.get(k);if(e.event==="price_up"||e.event==="promo_end")o.op++;if(e.event==="price_down"||e.event==="promo_start")o.neer++;}
+  for(const s of out)if(s.soort==="mediaan"||s.soort==="instap"){const e=ev.get(`${s.rid}|${s.aud}|${s.type}`)||{op:0,neer:0};
+    s.nPrijs=s.r>0?e.op:e.neer;s.mix=!(s.nPrijs>=MIX_MIN_ART&&s.nPrijs/s.n>=MIX_MIN_AANDEEL);if(s.mix)s.score*=.2;}
+  M.ev=ev;
+  const gk=s=>`${s.rid}|${s.aud}|${s.type}`,heeft=(soort,r)=>new Set(out.filter(s=>s.soort===soort&&(r==null||s.r===r)).map(gk));
+  const saleUp=heeft("sale",1),saleDown=heeft("sale",-1),omv=new Set([...heeft("omvang"),...heeft("instroom")]);
+  let res2=out.filter(s=>{if(s.soort!=="mediaan"&&s.soort!=="instap")return true;
+    if(s.r<0&&saleUp.has(gk(s)))return false;   // prijsdaling is het gevolg van de sale-start: zit in het sale-signaal
+    if(s.r>0&&saleDown.has(gk(s)))return false; // idem bij aflopende sale
+    if(s.mix&&omv.has(gk(s))){const o=out.find(x=>gk(x)===gk(s)&&(x.soort==="omvang"||x.soort==="instroom"));(o.mee??=[]).push(s);return false;} // mixeffect hoort bij het omvangsignaal
+    return true;});
+  // 2) mediaan en instap in dezelfde richting = één prijssignaal (sterkste blijft)
+  res2=res2.filter(s=>!((s.soort==="mediaan"||s.soort==="instap")&&res2.some(x=>x!==s&&gk(x)===gk(s)&&(x.soort==="mediaan"||x.soort==="instap")&&x.r===s.r&&(x.score>s.score||(x.score===s.score&&x.soort==="mediaan")))));
+  res2.forEach(soWhat);
+  // 3) eigen beweging in dezelfde groep hoort in de so-what
+  for(const s of res2){if(s.rid===EIGEN||(s.oordeel!=="bedreiging"&&s.oordeel!=="kans"))continue;
+    const e=res2.filter(x=>x.rid===EIGEN&&x.aud===s.aud&&x.type===s.type).map(eigenTekst);
+    const o1=stat(EIGEN,M.w,s.aud,s.type),o0=stat(EIGEN,M.pw,s.aud,s.type);
+    if(o1&&o0&&o0.unit_price_median&&Math.abs(o1.unit_price_median/o0.unit_price_median-1)>=MEDIAN_SIGNAL&&(o1.multipack_share||0)>=MULTIPACK_MIN)e.push(`onze mediaan per stuk ging van ${eur(o0.unit_price_median)} naar ${eur(o1.unit_price_median)} — de index per stuk verschuift dus ook door ons`);
+    if(e.length)s.eigenBeweging=true;
+    if(e.length)s.sowhat+=` <b>Let op, eigen beweging:</b> ${e.join("; ")}.`;}
+  res2.sort((a,b)=>b.prio-a.prio);
+  return res2;
+}
+/* onbezet veld als signaal — staat los van week-op-week, werkt dus ook in de eerste week */
+function gaten(){const out=[];
+  // onbezet veld per groep: structureel. Eén berekening (M.gaps) voor signaal én ladder.
+  // Bij ≥ 10% multipacks in de groep moet het gat ook per stuk bestaan, anders is het een verpakkingseffect.
+  M.gaps=new Map();
+  for(const g of M.groepen){const art=onbezet(M.arts,g.aud,g.type,"voor_prijs"),stuk=onbezet(M.arts,g.aud,g.type,"prijs_per_stuk");
+    const rs=M.arts.filter(a=>a.hoofdcategorie===g.aud&&a.categorie===g.type&&M.telt.has(a.bron)),mp=rs.length?rs.filter(a=>a.stuks_per_verpakking>1).length/rs.length:0;
+    const multi=mp>=MULTIPACK_MIN,echt=!!art&&(!multi||!!stuk);
+    M.gaps.set(g.key,{art,stuk,mp,multi,echt});
+    if(!art||g.n<MIN_GROUP_MAIL)continue;const gap=art;
+    const gn=gnaam(g.aud,g.type),share=gap.nOwn/M.eigenTot,score=Math.min(gap.hi/gap.lo-1,GAP_RATIO_CAP)*100*Math.log(gap.nOwn+1);
+    const basis={id:`ladder|${g.aud}|${g.type}`,rid:null,aud:g.aud,type:g.type,soort:"ladder",tag:"structureel",betrouwbaar:true,bronOk:true,score,gap,n:gap.nOwn,
+      wat:`<b>onbezet veld per artikel</b>: geen concurrent tussen ${eur(gap.lo)} en ${eur(gap.hi)} <span class="d num">(gat ${sgn((gap.hi/gap.lo-1)*100)}%)</span>`,eigenaar:EIGENAAR[g.aud]||"Inkoopmanager"};
+    if(echt)out.push({...basis,oordeel:"kans",prio:score*(1+share*5),
+      kop:`Claim het vrije veld ${eurK(gap.lo)}–${eurK(gap.hi)} in ${gn}`,
+      kern:`Wij staan er alleen met <b>${gap.nOwn} artikelen</b> (${pct(share)} van ons assortiment)${multi?"; ook per stuk is er een gat":""}.`,
+      sowhat:`Wij staan er alleen met <b>${gap.nOwn} artikelen</b> op ${gap.punten.map(eur).join(", ")} (${pct(share)} van ons assortiment).${multi?` Per stuk bevestigd: gat ${eur(stuk.lo)}–${eur(stuk.hi)} (${pct(mp)} van de groep is multipack).`:""} Vrij veld is een kans — óf een prijspunt dat de klant niet accepteert.`,
+      actie:`Geef ${gap.punten.length>1?"deze prijspunten":"het "+eur(gap.punten[0])+"-punt"} extra zichtbaarheid (folder, online, schap) en beslis volgende maandag of deze ${gap.nOwn} artikelen uitbreiding verdienen.`,
+      deadline:addDays(M.w,7),impact:{niveau:share>=.10?"hoog":share>=.04?"middel":"laag",nOwn:gap.nOwn,share}});
+    else out.push({...basis,oordeel:"niets",prio:score*(1+share*5)*.2,kop:"",impact:null,deadline:null,
+      kern:"Verpakkingseffect: per stuk is er geen gat.",
+      sowhat:`Verpakkingseffect: ${pct(mp)} van de groep is multipack. Per artikel staan wij met ${gap.nOwn} artikelen alleen tussen ${eur(gap.lo)} en ${eur(gap.hi)}, maar per stuk zit rond elk prijspunt van ons een concurrent.`,
+      actie:"Niets doen — geen vrij veld per stuk."});}
+  return out;
+}
+const eigenTekst=o=>o.soort==="sale"?`onze sale-druk in deze groep ${o.r>0?"steeg":"daalde"} van ${pct(o.van,1)} naar ${pct(o.naar,1)}`:o.soort==="omvang"?`ons aanbod ging van ${o.van} naar ${o.naar} artikelen`:o.soort==="instroom"?`wij wisselden zelf ${o.c.new_count} artikelen`:`onze ${o.soort==="instap"?"instapprijs":"mediaanprijs"} ging van ${eur(o.van)} naar ${eur(o.naar)}`;
+function watTekst(s){
+  if(s.wat)return s.wat;
+  const d=`<span class="d num">(${s.soort==="sale"?sgn(s.d*100,1)+" %-pt":sgn(s.d*100)+"%"})</span>`;
+  if(s.soort==="omvang")return `<b>${s.r>0?"breidt uit":"saneert"}</b>: ${s.van} → ${s.naar} artikelen ${d}`+(s.mee?.length?`<span class="d"> · ${s.mee.map(m=>`${m.soort==="mediaan"?"mediaan":"instap"} verschuift mee ${eur(m.van)} → ${eur(m.naar)} (mixeffect)`).join(", ")}</span>`:"");
+  if(s.soort==="sale")return `<b>sale-druk ${s.r>0?"stijgt":"daalt"}</b>: ${pct(s.van,1)} → ${pct(s.naar,1)} afgeprijsd ${d}`;
+  if(s.soort==="instroom")return `<b>collectiewissel</b>: ${s.c.new_count} nieuw, ${s.c.gone_count} verdwenen op ${s.n} artikelen <span class="d num">(${pct(s.d)} instroom)</span>`;
+  const nm=s.soort==="mediaan"?"mediaanprijs":"instapniveau (p25)";
+  return `<b>${nm} ${s.mix?"verschuift":s.r>0?"omhoog":"omlaag"}</b>: ${eur(s.van)} → ${eur(s.naar)} ${d}`;
+}
+function soWhat(s){
+  const g=gnaam(s.aud,s.type),bron=naam(s.rid);
+  const own=stat(EIGEN,M.w,s.aud,s.type),ownP=stat(EIGEN,M.pw,s.aud,s.type);
+  const nOwn=own?.active_count||0,share=M.eigenTot?nOwn/M.eigenTot:0;
+  const veld=s.soort==="instap"?"price_p25":"price_median",inaam=s.soort==="instap"?"instap-index":"prijsindex";
+  const idxOp=(rid,wk,v)=>{const c=stat(rid,wk,s.aud,s.type),o=stat(EIGEN,wk,s.aud,s.type);return c&&o&&c.active_count>=MIN_GROUP&&o.active_count>=MIN_GROUP&&o[v]&&c[v]!=null?Math.round(c[v]/o[v]*100):null;};
+  const i1=idxOp(s.rid,M.w,veld),i0=idxOp(s.rid,M.pw,veld);
+  // multipacks: per-stuk-index als controle zodra ≥ 10% multipacks (report.py MULTIPACK_MIN)
+  const multi=own&&Math.max(own.multipack_share||0,s.c.multipack_share||0)>=MULTIPACK_MIN;
+  const veldS=s.soort==="instap"?"unit_price_p25":"unit_price_median",iS=multi?idxOp(s.rid,M.w,veldS):null;
+  const iS0=multi?idxOp(s.rid,M.pw,veldS):null;const stukTxt=iS!=null?`; per stuk ${iS0!=null&&iS0!==iS?iS0+" → ":""}${iS}`:"";
+  const eigenaar=EIGENAAR[s.aud]||"Inkoopmanager";
+  const vr=addDays(M.w,4),ma=addDays(M.w,7);
+  let o={oordeel:"niets",kop:"",kern:"",sowhat:"",actie:"",eigenaar,deadline:null,impact:null};
+  const raakt=`Raakt <b>${nOwn} eigen artikelen</b> (${pct(share)} van ons assortiment).`;
+  if(s.rid===EIGEN){o.oordeel="eigen";o.sowhat="Eigen beweging, geen concurrentsignaal.";o.actie="Bevestig dat dit bewust is (einde actie of prijsronde).";}
+  else if(!s.bronOk){o.sowhat=`${bron} telt deze week niet mee (kwaliteitspoort).`;o.actie="Geen besluit nemen op dit cijfer.";}
+  else if(s.mix){o.sowhat=`Mixeffect: ${s.nPrijs} van ${s.n} artikelen ${s.nPrijs===1?"veranderde":"veranderden"} van prijs (drempel ${MIX_MIN_ART} en ${pct(MIX_MIN_AANDEEL)}); de verschuiving komt door in- en uitstroom.`;o.actie="Niets doen — geen prijsbeweging.";}
+  else if(s.verpakking){o.sowhat="Verpakkingswissel: prijs per stuk is gelijk gebleven.";o.actie="Niets doen — geen echte prijsbeweging.";}
+  else if(nOwn<MIN_GROUP){o.sowhat=`Wij voeren deze groep niet of nauwelijks (${nOwn} art., drempel ${MIN_GROUP}).`;o.actie="Niets doen — buiten ons kernassortiment.";}
+  else if(s.soort==="mediaan"||s.soort==="instap"){
+    const eigenPrijs=s.soort==="instap"?`onze instap ${eur(own.price_p25)}`:`onze mediaan ${eur(own.price_median)}`;
+    if(s.r<0){
+      if(i1!=null&&i1<95&&(iS==null||iS<95)){o.oordeel="bedreiging";o.kop=`Herijk ${s.soort==="instap"?"instapprijs":"prijsstelling"} ${g} t.o.v. ${bron}`;
+        o.sowhat=`Prijsgat groeit: ${inaam} ${i0} → <b>${i1}</b>${stukTxt} (terStal = 100; ${eigenPrijs}). ${s.nPrijs} artikelen bij ${bron} verlaagd. ${raakt}`;
+        o.kern=`${inaam[0].toUpperCase()+inaam.slice(1)} ${i0} → <b>${i1}</b>${stukTxt}. ${raakt}`;
+        o.actie=`Leg onze artikelen op de geraakte prijspunten naast ${bron} (zie artikelen) en besluit per prijspunt: volgen, actieprijs of vasthouden met kwaliteitsargument.`;o.deadline=vr;}
+      else if(i1!=null&&i1<95){o.sowhat=`Verpakkingseffect: per artikel staat ${bron} op ${i1}, per stuk op ${iS} — geen prijsdruk per stuk.`;o.actie="Niets doen — prijs per stuk is op of boven ons niveau.";}
+      else{o.sowhat=`${bron} blijft op of boven ons niveau (${inaam} ${i1??"–"}).`;o.actie="Niets doen — geen prijsdruk op onze positie.";}
+    }else{
+      // kans alleen als deze concurrent de bodem van het veld was: anders bepaalt een ander de ondergrens
+      const ander=M.concTelt.filter(r=>r!==s.rid).map(r=>[r,idxOp(r,M.w,veld)]).filter(x=>x[1]!=null).sort((a,b)=>a[1]-b[1])[0];
+      if(ander&&i0!=null&&ander[1]<=i0){o.sowhat=`${bron} gaat omhoog (${inaam} ${i0} → ${i1}), maar ${naam(ander[0])} blijft de bodem van het veld op ${ander[1]}. Geen prijsruimte voor ons.`;o.actie="Niets doen — de ondergrens van het veld is niet verschoven.";}
+      else{o.oordeel="kans";o.kop=`Toets prijsruimte ${g}: de bodem van het veld gaat omhoog`;
+        o.sowhat=`${bron} was de laagste in het veld en gaat omhoog: ${inaam} ${i0} → <b>${i1}</b>${stukTxt} (terStal = 100; ${eigenPrijs})${ander?`; laagste is nu ${ander[1]<i1?naam(ander[0])+" op "+ander[1]:bron+" op "+i1}`:""}. ${raakt}`;
+        o.kern=`${bron} was de bodem van het veld: ${inaam} ${i0} → <b>${i1}</b>. ${raakt}`;
+        o.actie=`Toets of ${s.soort==="instap"?"onze instapprijs":"onze prijsstelling"} in ${g} een stap omhoog kan en leg een voorstel voor in de volgende maandagcockpit.`;o.deadline=ma;}
+    }
+  }else if(s.soort==="omvang"){
+    const veld0=M.concTelt.reduce((t,r)=>t+(stat(r,M.pw,s.aud,s.type)?.active_count||0),0)+(ownP?.active_count||0);
+    const veld1=M.concTelt.reduce((t,r)=>t+(stat(r,M.w,s.aud,s.type)?.active_count||0),0)+nOwn;
+    const a0=veld0?(ownP?.active_count||0)/veld0:0,a1=veld1?nOwn/veld1:0;
+    if(s.r>0){o.oordeel="bedreiging";o.kop=`${bron} bouwt ${g} uit (+${s.naar-s.van}): instroom vervroegen?`;
+      o.kern=`${bron} ${s.naar} artikelen tegen onze <b>${nOwn}</b>; ons aandeel in het aanbod ${pct(a0,1)} → <b>${pct(a1,1)}</b>.${s.weken>1?` ${s.weken} weken op rij.`:""}`;
+      o.sowhat=`${bron} voert nu ${s.naar} artikelen tegen onze <b>${nOwn}</b>${ownP?` (vorige week ${ownP.active_count})`:""}; ons aandeel in het gemeten online aanbod ${pct(a0,1)} → <b>${pct(a1,1)}</b>.${s.weken>1?` Beweging houdt ${s.weken} weken aan.`:""}`;
+      o.actie=`Bekijk de ${s.c.new_count} nieuwe artikelen van ${bron} (prijspunten, dessins) en besluit of wij instroom in ${g} vervroegen of bijkopen.`;o.deadline=ma;}
+    else{o.oordeel="kans";o.kop=`Claim ${g}: ${bron} trekt zich terug`;
+      o.kern=`${bron} ${s.van} → ${s.naar} artikelen; wij voeren er <b>${nOwn}</b> (${pct(share)} van ons assortiment).`;
+      o.sowhat=`${bron} saneert ${s.van} → ${s.naar}; wij voeren <b>${nOwn} artikelen</b> (${pct(share)} van ons assortiment), aandeel in het gemeten aanbod ${pct(a0,1)} → <b>${pct(a1,1)}</b>.`;
+      o.actie=`Houd onze breedte in ${g} vast en geef de groep zichtbaarheid (folder/online); bevestig dat onze ${nOwn} artikelen leverbaar zijn.`;o.deadline=ma;}
+  }else if(s.soort==="sale"){
+    const iM=idxOp(s.rid,M.w,"price_median"),iP=idxOp(s.rid,M.pw,"price_median"),iSs=multi?idxOp(s.rid,M.w,"unit_price_median"):null,iSs0=multi?idxOp(s.rid,M.pw,"unit_price_median"):null,stukS=iSs!=null?`; per stuk ${iSs0!=null&&iSs0!==iSs?iSs0+" → ":""}${iSs}`:"";
+    if(s.r>0&&s.naar>=OPRUIMING_SALE){o.sowhat=`Opruiming (≥ ${pct(OPRUIMING_SALE)} afgeprijsd): seizoenswissel, geen structurele prijsbeweging.`;o.actie="Niets doen — let de komende weken op de nieuwe instroom.";}
+    else if(s.r>0){
+      if(iM!=null&&iM<95){o.oordeel="bedreiging";o.kop=`Tegenactie ${g}: ${bron} zet sale in`;
+        o.kern=`Prijsindex ${iP??"–"} → <b>${iM}</b>${stukS}. ${raakt}`;
+        o.sowhat=`Tijdelijke prijsdruk: ${pct(s.naar,1)} van ${bron} ${g} afgeprijsd (gem. −${nf0.format(s.c.avg_discount_pct||0)}%); prijsindex ${iP??"–"} → <b>${iM}</b>${stukS} (terStal = 100). Onze sale-druk in de groep: ${pct(own.sale_share,1)}. ${raakt}`;
+        o.actie=`Geen structurele prijsverlaging. Zet maximaal 5 eigen artikelen op de prijspunten waar ${bron} afprijst tijdelijk in de actie en beoordeel volgende maandag of de sale aanhoudt.`;o.deadline=vr;}
+      else{o.sowhat=`${bron} prijst af maar blijft op of boven ons niveau (prijsindex ${iM??"–"}).`;o.actie="Niets doen — volgende week opnieuw bekijken.";}
+    }else{o.sowhat=`Sale bij ${bron} loopt af; de prijsdruk in ${g} neemt af.`;o.actie="Niets doen — geen actie nodig.";}
+  }else if(s.soort==="instroom"){o.sowhat=`${bron} wisselt collectie zonder de omvang te veranderen; wij voeren ${nOwn} artikelen.`;o.actie="Niets doen — nieuwe artikelen staan ter info in de instroom-etalage.";}
+  if(o.oordeel==="bedreiging"||o.oordeel==="kans")o.impact={niveau:share>=.10?"hoog":share>=.04?"middel":"laag",nOwn,share};
+  s.prio=s.score*(1+share*5)*(o.oordeel==="niets"||o.oordeel==="eigen"?.2:1);s.share=share;s.nOwn=nOwn;
+  // onze drukste prijspunten in de groep: waar de actie concreet over gaat
+  if(o.oordeel==="bedreiging"||o.oordeel==="kans"){const m=new Map();M.arts.filter(a=>a.bron===EIGEN&&a.hoofdcategorie===s.aud&&a.categorie===s.type).forEach(a=>m.set(a.voor_prijs,(m.get(a.voor_prijs)||0)+1));o.punten=[...m].sort((a,b)=>b[1]-a[1]).slice(0,4);}
+  Object.assign(s,o);
+}
+
+/* onbezet veld in de prijzenladder — berekend, niet getekend */
+function onbezet(arts,aud,type,veld){
+  const rows=arts.filter(a=>a.hoofdcategorie===aud&&a.categorie===type);
+  const eigen=rows.filter(a=>a.bron===EIGEN).map(a=>a[veld]);
+  if(eigen.length<MIN_GROUP)return null;
+  const cnt=new Map();rows.filter(a=>a.bron!==EIGEN&&M.telt.has(a.bron)).forEach(a=>cnt.set(a[veld],(cnt.get(a[veld])||0)+1));
+  const bezet=[...cnt].filter(([,n])=>n>=GAP_MIN_PUNT).map(([p])=>p).sort((a,b)=>a-b);
+  let best=null;
+  for(let i=0;i<bezet.length-1;i++){const lo=bezet[i],hi=bezet[i+1];if(hi/lo<GAP_RATIO)continue;
+    const in_=eigen.filter(p=>p>lo&&p<hi);if(!in_.length)continue;
+    if(!best||in_.length>best.nOwn)best={lo,hi,nOwn:in_.length,punten:[...new Set(in_)].sort((a,b)=>a-b)};}
+  return best&&best.nOwn>=GAP_MIN_EIGEN?best:null;
+}
+
+/* top-3: eerst elke bedreiging met hoge blootstelling (≥ 10% van ons assortiment), daarna op prioriteit.
+   Max. één actie per bron-groepcombinatie. Onbezet veld is structureel: niet opnieuw als er in de laatste 4 weken over besloten is. */
+async function kiesActies(){
+  M.arts=await D.artikelen(M.w);M.events=await D.events(M.w);
+  M.nieuw=new Set(M.events.filter(e=>e.event==="new").map(e=>e.retailer_id+"|"+e.product_key));
+  // prijs- en actiewijzigingen deze week (price_events): bewijs achter een prijssignaal
+  M.gewijzigd=new Map();for(const e of M.events)if(["price_down","price_up","promo_start","promo_end"].includes(e.event)){const k=e.retailer_id+"|"+e.product_key;if(!M.gewijzigd.has(k)||e.event.startsWith("price"))M.gewijzigd.set(k,{event:e.event,prev:e.prev_price==null?null:+e.prev_price});}
+  M.sig=[...signalen(),...gaten()].sort((a,b)=>b.prio-a.prio);
+  for(const s of M.sig)s.eerder=eerder(s.id);
+  const kand=M.sig.filter(s=>(s.oordeel==="bedreiging"||s.oordeel==="kans")&&s.betrouwbaar&&!(s.soort==="ladder"&&s.eerder));
+  const zwaar=s=>s.oordeel==="bedreiging"&&s.impact.niveau==="hoog",sleutel=s=>`${s.rid}|${s.aud}|${s.type}`;
+  const gekozen=[];for(const s of [...kand.filter(zwaar),...kand.filter(s=>!zwaar(s))]){if(gekozen.length>=3)break;if(!gekozen.some(g=>sleutel(g)===sleutel(s)))gekozen.push(s);}
+  M.acties=gekozen.sort((a,b)=>zwaar(b)-zwaar(a)||b.prio-a.prio);
+}
+
+/* ---------------- besluiten (localStorage) ---------------- */
+const LS="maandagcockpit-besluiten";
+const besluiten=()=>{try{return JSON.parse(localStorage.getItem(LS)||"{}");}catch{return {};}};
+const besluit=id=>besluiten()[`${D.mode}|${M.w}|${id}`]||{};
+function eerder(id){const b=besluiten();for(let i=D.weeks.indexOf(M.w)-1,n=0;i>=0&&n<4;i--,n++){const x=b[`${D.mode}|${D.weeks[i]}|${id}`];if(x?.status)return {week:D.weeks[i],status:x.status,gedaan:!!x.gedaan};}return null;}
+const besluitenVan=week=>Object.entries(besluiten()).filter(([k,v])=>k.startsWith(`${D.mode}|${week}|`)&&v.status).map(([k,v])=>({...v,key:k}));
+const eig=a=>besluit(a.id).eigenaar||eigenaarVan(a.aud);
+function zetBesluit(id,patch){const b=besluiten(),k=`${D.mode}|${M.w}|${id}`;b[k]={...b[k],...patch,ts:Date.now()};try{localStorage.setItem(LS,JSON.stringify(b));}catch{}}
+
+/* ---------------- render: exec ---------------- */
+function bronLabel(a){return a.rid?`<span class="bron"><i class="dot" style="background:${col(a.rid)}"></i>${esc(naam(a.rid))}</span>`:`<span class="bron">Veld</span>`;}
+const ICON={bedreiging:"▲",kans:"◆",niets:"–",eigen:"○"},OORDEEL={bedreiging:"Bedreiging",kans:"Kans",niets:"Niets doen",eigen:"Eigen beweging"};
+const chip=o=>`<span class="chip ${o}"><span aria-hidden="true">${ICON[o]}</span>${OORDEEL[o]}</span>`;
+function renderExec(){
+  const demo=D.mode==="demo";
+  $("exec-eyebrow").textContent=`${wk(M.w)} · peildatum ${datum(M.w)}-${M.w.slice(0,4)}${M.pw?" · t.o.v. "+wk(M.pw):""}${demo?" · demodata":""}`;
+  const A=M.acties,hoofd=M.sig.filter(s=>s.bronOk&&s.oordeel!=="eigen"),tel=o=>hoofd.filter(s=>s.oordeel===o).length,nB=tel("bedreiging"),nK=tel("kans"),nN=tel("niets");
+  const groepenB=new Set(hoofd.filter(s=>s.oordeel==="bedreiging").map(s=>gnaam(s.aud,s.type)));
+  const shareB=M.groepen.filter(g=>groepenB.has(g.key)).reduce((t,g)=>t+g.n,0)/(M.eigenTot||1);
+  const mv=(n,e,m)=>`${n} ${n===1?e:m}`;
+  $("verdict-h").textContent=hoofd.length?
+    (nB?`${mv(nB,"bedreiging","bedreigingen")} op ${pct(shareB)} van ons assortiment`:"Geen bedreigingen")+`, ${nK?mv(nK,"kans","kansen"):"geen kansen"}${A.length?` — ${mv(A.length,"actie","acties")} deze week`:" — geen actie nodig"}${nB>A.filter(a=>a.oordeel==="bedreiging").length&&A.length?` (${A.filter(a=>a.oordeel==="bedreiging").length} van ${nB} bedreigingen)`:""}`:
+    "Rustige week: geen bewegingen boven de drempels, geen actie nodig";
+  const kort=a=>{const g=gnaam(a.aud,a.type);
+    if(a.soort==="ladder")return `vrij veld ${eurK(a.gap.lo)}–${eurK(a.gap.hi)} in ${g}`;
+    const b=naam(a.rid);
+    if(a.soort==="omvang")return `${b} ${a.r>0?"bouwt":"saneert"} ${g} ${a.r>0?"uit ":""}(${a.van} → ${a.naar} art.)`;
+    if(a.soort==="sale")return `${b} zet sale in op ${g} (${sgn(a.d*100,1)} %-pt)`;
+    return `${b} ${a.r>0?"verhoogt":"verlaagt"} ${a.soort==="instap"?"instapprijs":"prijs"} ${g} (${sgn(a.d*100)}%)`;};
+  $("feiten").innerHTML=A.length?A.map((a,i)=>`<b>${i+1}</b> ${esc(kort(a))}`).join(" · ")+(nN?` · bij ${nN} ${nN===1?"beweging":"bewegingen"} hoeven we niets te doen`:""):"";
+  $("acties").innerHTML=A.map((a,i)=>{const b=besluit(a.id),st=b.status,ed=S.edit===a.id;
+    const eigenaar=eig(a),dl=b.deadline||a.deadline,naamGezet=b.eigenaar||eigenaren()[a.aud];
+    const meer=`<details class="meer"><summary>Onderbouwing</summary><p>${a.sowhat}</p>${a.punten?.length?`<p>Onze drukste prijspunten in de groep: ${a.punten.map(([p,n])=>`<b>${eur(p)}</b> (${n})`).join(" · ")}.</p>`:""}<p class="num">${a.soort==="ladder"?`n = ${a.gap.nOwn} eigen artikelen in het gat`:`n = ${a.n} artikelen bij ${esc(naam(a.rid))}, ${a.nOwn} bij ons`} · prioriteit ${nf0.format(a.prio)} = signaalsterkte ${nf0.format(a.score)} × blootstelling ${(a.prio/a.score).toFixed(1).replace(".",",")}</p></details>`;
+    return `<article class="card actie ${st||""} ${S.open.has(a.id)||ed?"open":""}" data-id="${esc(a.id)}" id="actie-${i+1}">
+      <div class="actie-h"><span class="rank" aria-label="Actie ${i+1}">${i+1}</span>${chip(a.oordeel)}${bronLabel(a)}<span class="grp">${esc(gnaam(a.aud,a.type))}</span></div>
+      <h3>${esc(a.kop)}</h3>
+      ${i?`<button class="link klap" data-act="klap" aria-expanded="${S.open.has(a.id)}">${S.open.has(a.id)?"Verberg wat en actie ▴":"Toon wat en actie ▾"}</button>`:""}
+      <dl class="keten"><dt>Wat</dt><dd>${watTekst(a)} <span class="tag">${esc(a.tag)}</span></dd>${a.eerder?`<dt>Eerder</dt><dd>${wk(a.eerder.week)}: ${a.eerder.status}${a.eerder.status==="akkoord"?(a.eerder.gedaan?", gedaan":", nog niet als gedaan gemeld"):""}. De beweging houdt aan — <b>wat leverde het op, en is bijsturen nodig?</b></dd>`:""}<dt>Voor ons</dt><dd>${a.kern||a.sowhat}${a.eigenBeweging?` <span class="tag">let op: eigen beweging</span>`:""}${meer}</dd><dt>Actie</dt><dd><b>${esc(a.actie)}</b>${b.notitie?`<br><span class="noot">Notitie: ${esc(b.notitie)}</span>`:""}</dd></dl>
+      ${ed?`<div class="edit"><label>Eigenaar<input id="e-eig" value="${esc(eigenaar)}"></label><label>Deadline<input id="e-dl" type="date" min="${M.w}" value="${esc(dl)}"></label><label class="wide">Notitie / aanpassing<input id="e-not" value="${esc(b.notitie||"")}"></label><label class="wide vink"><input type="checkbox" id="e-vast" checked> deze eigenaar onthouden voor alle acties in ${esc(a.aud)}</label></div>`:
+      `<div class="meta"><div><small>Eigenaar</small><b>${esc(eigenaar)}</b><span>${naamGezet?"vastgelegd":"rol — zet naam via Aanpassen"}</span></div>
+        <div><small>Impact</small><b>${a.impact.niveau}</b><span>${a.impact.nOwn} eigen art. · ${pct(a.impact.share)} assortiment</span></div>
+        <div><small>Deadline</small><b>${esc(datum(dl))}</b><span>${b.deadline?"aangepast":dl===addDays(M.w,4)?"vóór het weekend":"volgende maandagcockpit"}</span></div></div>`}
+      <div class="actie-f">${ed?`<button class="btn sm pri" data-act="save">Opslaan</button><button class="btn sm ghost" data-act="cancel">Annuleer</button>`:
+        st?`<span class="status ${st}">${st==="akkoord"?(b.aangepast?"✓ Akkoord (aangepast)":"✓ Akkoord"):"✕ Verworpen — vervalt"}</span><button class="btn sm ghost" data-act="undo">Herzie</button>`:
+        `<button class="btn sm pri" data-act="akkoord">Akkoord</button><button class="btn sm" data-act="edit">Aanpassen</button><button class="btn sm ghost" data-act="verworpen">Verwerp</button>`}
+        <button class="link" data-act="bewijs">Bekijk artikelen →</button></div>
+    </article>`;}).join("")+(A.length&&A.length<3?`<div class="card actie leeg"><p><b>Geen ${A.length===1?"tweede en derde":"derde"} actie.</b> Er is deze week geen ander betrouwbaar signaal boven de drempels dat ons assortiment raakt — een actie verzinnen om de drie vol te maken doen we niet.</p></div>`:"")
+    ||`<div class="card empty" style="grid-column:1/-1">Geen acties: geen betrouwbare signalen boven de drempels die ons assortiment raken.</div>`;
+  $("waarom").innerHTML=A.length?`<b>Waarom deze ${A.length===3?"drie":A.length}:</b> eerst elke bedreiging die ≥ 10% van ons assortiment raakt, daarna op prioriteit (signaalsterkte × blootstelling eigen assortiment); max. één per bron per groep. Impact = blootstelling in eigen artikelen; er is geen omzetdata gekoppeld, dus geen €-prognose.`:"";
+  const park=hoofd.filter(s=>(s.oordeel==="bedreiging"||s.oordeel==="kans")&&!A.includes(s));
+  $("park").innerHTML=park.length?`<b>Geparkeerd (${park.length}), niet in de top-3:</b> ${park.map(s=>`${chip(s.oordeel)} <button class="link" data-bewijs="${esc(s.id)}">${esc(s.soort==="ladder"?`vrij veld ${eurK(s.gap.lo)}–${eurK(s.gap.hi)} in ${gnaam(s.aud,s.type)}`:kort(s))}</button>${s.betrouwbaar?"":" (indicatief)"}`).join(" · ")} — <a href="#signalen">zie signalen</a>; volgende week opnieuw gewogen.`:"";
+  const wi0=D.weeks.indexOf(M.w),stV=b=>b.status==="verworpen"?"verworpen":b.gedaan?"gedaan":b.dl&&b.dl<M.w?"verlopen":"open";
+  // opvolging: alles van vorige week + wat uit de 3 weken daarvoor nog open of verlopen is
+  const vb=[];for(let i=wi0-1,n=0;i>=0&&n<4;i--,n++)for(const b of besluitenVan(D.weeks[i]))if(n===0||(b.status==="akkoord"&&!b.gedaan))vb.push({...b,week:D.weeks[i]});
+  const akk=vb.filter(b=>b.status==="akkoord");
+  $("vorige").innerHTML=M.pw?(vb.length?`<b>Opvolging:</b> ${akk.filter(b=>b.gedaan).length} van ${akk.length} akkoord-${akk.length===1?"actie":"acties"} gedaan${akk.some(b=>stV(b)==="verlopen")?`, <b>${akk.filter(b=>stV(b)==="verlopen").length} verlopen</b>`:""}.<ul class="opvolg">${vb.map(b=>`<li><span class="st-o ${stV(b)}">${{gedaan:"✓ gedaan",verlopen:"! verlopen",open:"○ open",verworpen:"✕ verworpen"}[stV(b)]}</span> ${wk(b.week)} · ${esc(b.kop||"actie")}${b.status==="akkoord"?` · ${esc(b.eigenaarNu||"")} · deadline ${b.dl?esc(datum(b.dl)):"–"} <button class="link" data-done="${esc(b.key)}">${b.gedaan?"toch niet gedaan":"markeer gedaan"}</button>`:""}</li>`).join("")}</ul>`:""):"";
+  // kerncijfers
+  const k=M.kpi,c=k.cur,p=k.prev;
+  const eerste=D.weeks.indexOf(M.pw)===0; // eerste week in de reeks heeft geen events
+  const tiles=[
+    {t:"Prijsindex veld",i:"Gewogen gemiddelde van de groepsindexen (mediaanprijs concurrent ÷ mediaanprijs terStal × 100), gewogen naar ons aantal artikelen per groep. Alleen bronnen die meetellen en groepen vanaf 8 artikelen aan beide kanten. < 100 = veld goedkoper dan wij.",v:c.index??"–",u:"terStal = 100",
+      d:p&&p.index!=null&&c.index!=null?`<b>${sgn(c.index-p.index)} pt</b> t.o.v. ${wk(M.pw)} (zelfde ${M.lfl.length} bronnen) · ${c.index<95?"onder ons":c.index>105?"boven ons":"op ons niveau"}${k.prevAll&&k.prevAll.index!=null&&k.prevAll.index!==p.index?`<br><span class="breuk">met alle ${M.teltVorig.size-1} bronnen was ${wk(M.pw)} ${k.prevAll.index}: niet vergelijkbaar</span>`:""}`:"geen vergelijking",s:k.reeks.map(r=>r.index),sl:"prijsindex veld",ref:100},
+    {t:"Assortimentsomvang veld",i:"Som actieve artikelen (active_count) van concurrenten die deze én vorige week meetellen. Online aanbod, geen schaptelling.",v:nf0.format(c.n),u:"artikelen",
+      d:p?`<b>${sgn((c.n-p.n)/p.n*100,1)}%</b> t.o.v. ${wk(M.pw)} (zelfde ${M.lfl.length} bronnen) · terStal ${nf0.format(k.eigen.n)}`:"",s:k.reeks.map(r=>r.n),sl:"omvang veld",ref:0},
+    {t:"Sale-druk veld",i:"Aandeel artikelen met doorgestreepte van-prijs (sale_share), gewogen naar omvang. Verschil in procentpunten.",v:pct(c.sale,1),u:"afgeprijsd",
+      d:p?`<b>${sgn((c.sale-p.sale)*100,1)} %-pt</b> t.o.v. ${wk(M.pw)} (zelfde ${M.lfl.length} bronnen) · terStal ${pct(k.eigen.sale,1)}`:"",s:k.reeks.map(r=>r.sale),sl:"sale-druk veld",ref:0},
+    {t:"In- / uitstroom veld",i:"Nieuwe (new_count) en verdwenen (gone_count) artikelen deze week bij concurrenten die meetellen.",v:`<span class="nb">${nf0.format(c.inn)}<small> in</small> · ${nf0.format(c.uit)}<small> uit</small></span>`,u:"",
+      d:p?`${eerste?`${wk(M.pw)}: geen meting (eerste week)`:`${wk(M.pw)}: ${nf0.format(p.inn)} in · ${nf0.format(p.uit)} uit (zelfde ${M.lfl.length} bronnen)`} · terStal ${k.eigen.inn} in · ${k.eigen.uit} uit`:"",s:k.reeks.map(r=>r.inn),sl:"instroom veld",ref:0}];
+  $("kpis").innerHTML=tiles.map(t=>`<div class="card kpi"><div class="kpi-t"><span>${t.t}</span><button class="info" data-tip="${esc(t.i)}" aria-label="Definitie ${t.t}: ${esc(t.i)}">ⓘ</button></div>
+    <div class="kpi-v num"><span class="nb">${t.v}${t.u?` <small>${t.u}</small>`:""}</span></div>${spark(t.s,t.sl,t.ref)}<div class="kpi-d num">${t.d}</div></div>`).join("");
+  const uit=M.conc.filter(r=>!M.telt.has(r)).map(naam);
+  $("kpi-src").innerHTML=`Kerncijfers: <code>weekly_stats</code> ${wk(M.w)} · veld = ${(M.lfl.length?M.lfl:M.concTelt).map(naam).join(", ")} (${(M.lfl.length?M.lfl:M.concTelt).length} van ${M.conc.length} concurrenten${M.pw?`, like-for-like met ${wk(M.pw)}`:"; eerste week, nog geen vergelijking"})${uit.length?` · <b>niet meegeteld: ${uit.join(", ")}</b> (kwaliteitspoort) — trendlijntjes: dezelfde ${M.lfl.length} bronnen; stippellijn = 100, overige vanaf 0`:""}${demo?" · demodata":""}`;
+}
+function spark(vals,label,ref){const d=vals.map(v=>v==null?null:+v),ok=d.filter(v=>v!=null);if(ok.length<2)return `<svg aria-hidden="true"></svg>`;
+  // vaste referentie: index t.o.v. de 100-lijn, overige vanaf 0 — een kleine beweging oogt dan ook klein
+  const W=96,H=34,P=4,min=Math.min(...ok,ref??Infinity),max=Math.max(...ok,ref??-Infinity),x=i=>P+i*(W-2*P)/(d.length-1),y=v=>H-P-(v-min)/((max-min)||1)*(H-2*P);
+  const pts=d.map((v,i)=>v==null?null:`${x(i).toFixed(1)},${y(v).toFixed(1)}`).filter(Boolean).join(" ");const li=d.length-1;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Trend ${label} over ${d.length} weken, ${ref===100?"stippellijn = 100 (terStal)":"as vanaf 0"}">${ref!=null?`<line x1="${P}" x2="${W-P}" y1="${y(ref)}" y2="${y(ref)}" stroke="var(--line-2)" ${ref===100?'stroke-dasharray="2 2"':""}/>`:""}<polyline points="${pts}" fill="none" stroke="var(--ink-3)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(li)}" cy="${y(d[li])}" r="3" fill="var(--ink)"/></svg>`;}
+
+/* ---------------- render: signalen ---------------- */
+const TYPEN={alle:"Alle typen",prijs:"Prijs",assortiment:"Assortiment",sale:"Sale",instroom:"Instroom"};
+const typeVan=s=>s.soort==="mediaan"||s.soort==="instap"?"prijs":s.soort==="omvang"?"assortiment":s.soort;
+function renderSignalen(){
+  const hoofd=M.sig.filter(s=>s.bronOk&&s.oordeel!=="eigen"),eigen=M.sig.filter(s=>s.oordeel==="eigen"),uit=M.sig.filter(s=>!s.bronOk&&s.oordeel!=="eigen");
+  const tel=o=>hoofd.filter(s=>s.oordeel===o).length,nA=tel("bedreiging")+tel("kans");
+  const past=s=>(S.sigF==="alle"||(S.sigF==="actie"?s.oordeel!=="niets":s.oordeel===S.sigF))&&(S.sigT==="alle"||typeVan(s)===S.sigT);
+  const rang=new Map((M.acties||[]).map((a,i)=>[a.id,i]));
+  const lijst=hoofd.filter(past).sort((a,b)=>(rang.get(a.id)??9)-(rang.get(b.id)??9)||b.prio-a.prio);
+  $("sig-h").textContent=hoofd.length?`${hoofd.length} ${hoofd.length===1?"beweging":"bewegingen"} in het veld: ${tel("bedreiging")} bedreiging${tel("bedreiging")===1?"":"en"}, ${tel("kans")} kans${tel("kans")===1?"":"en"}, bij ${tel("niets")} niets doen`:"Geen bewegingen boven de drempels";
+  const f=[["actie",`Bedreiging of kans (${nA})`],["bedreiging",`Bedreiging (${tel("bedreiging")})`],["kans",`Kans (${tel("kans")})`],["niets",`Niets doen (${tel("niets")})`],["alle",`Alle (${hoofd.length})`]];
+  $("sig-filters").innerHTML=f.map(([k,l])=>`<button class="fchip" data-f="${k}" aria-pressed="${S.sigF===k}">${l}</button>`).join("")+`<span class="sep"></span>`+
+    Object.entries(TYPEN).map(([k,l])=>`<button class="fchip" data-t="${k}" aria-pressed="${S.sigT===k}">${l}</button>`).join("")+`<span class="telling" aria-live="polite">${lijst.length} van ${hoofd.length} getoond</span>`;
+  const top=new Map((M.acties||[]).map((a,i)=>[a.id,i+1]));
+  const rij=s=>`<tr class="${s.oordeel==="niets"?"muted":""}"><th scope="row">${top.has(s.id)?`<a class="rank sm" href="#actie-${top.get(s.id)}" aria-label="Actie ${top.get(s.id)} in de top-3">${top.get(s.id)}</a>`:""}${bronLabel(s)}<div class="grp">${esc(gnaam(s.aud,s.type))}</div></th>
+    <td class="what"><div>${watTekst(s)} <span class="tag">${s.mix?"mixeffect":s.tag}</span>${s.eerder?` <span class="tag">eerder voorgelegd ${wk(s.eerder.week)}: ${s.eerder.status}</span>`:""}${(s.oordeel==="bedreiging"||s.oordeel==="kans")&&s.betrouwbaar&&!top.has(s.id)?` <span class="tag">geparkeerd — niet in top-3, volgende week opnieuw</span>`:""}${s.betrouwbaar||s.oordeel==="niets"?"":` <span class="tag" data-tip="Groep kleiner dan ${MIN_GROUP_MAIL} artikelen of verschil kleiner dan ${OMVANG_MIN_ABS}: indicatief, komt niet in de top-3">indicatief</span>`}</div></td>
+    <td>${chip(s.oordeel)}<div class="sw">${s.sowhat}</div></td><td class="act">${esc(s.actie)}</td>
+    <td><button class="link" data-bewijs="${esc(s.id)}">artikelen →</button></td></tr>`;
+  const kop=`<thead><tr><th scope="col">Bron · groep</th><th scope="col">Wat veranderde (${M.pw?wk(M.pw):""} → ${wk(M.w)})</th><th scope="col">Voor ons</th><th scope="col">Voorgestelde actie</th><th scope="col"><span class="sr">Bewijs</span></th></tr></thead>`;
+  $("sig-tbl").innerHTML=`<caption class="sr">Signalen ${wk(M.w)} met oordeel en voorgestelde actie</caption>${kop}<tbody>${lijst.map(rij).join("")||`<tr><td colspan="5" class="empty">Geen signalen binnen dit filter.</td></tr>`}</tbody>`;
+  $("sig-extra").innerHTML=(eigen.length?`<details class="more"><summary>Eigen bewegingen terStal (${eigen.length}) — ter controle</summary><div class="card scroll"><table class="sig">${kop}<tbody>${eigen.map(rij).join("")}</tbody></table></div></details>`:"")+
+    (uit.length?`<details class="more"><summary>Niet meegeteld: ${uit.length} beweging${uit.length===1?"":"en"} bij bronnen die door de kwaliteitspoort zijn tegengehouden</summary><div class="card scroll"><table class="sig">${kop}<tbody>${uit.map(rij).join("")}</tbody></table></div></details>`:"");
+  $("sig-src").innerHTML=`Signalen: <code>weekly_stats</code> ${wk(M.w)} vs. ${M.pw?wk(M.pw):"–"}, prijssignalen bevestigd met <code>price_events</code> · drempels: omvang ±${pct(COUNT_SIGNAL)}, mediaan ±${pct(MEDIAN_SIGNAL)}, instap ±${pct(ENTRY_SIGNAL)}, sale ±${SALE_SIGNAL*100} %-pt, groep ≥ ${MIN_GROUP} artikelen${D.mode==="demo"?" · demodata":""}`;
+}
+
+/* ---------------- render: verdieping ---------------- */
+function tipBind(){const tip=$("tip");
+  const show=(t,x,y)=>{tip.innerHTML=t.dataset.tip;tip.style.display="block";const r=tip.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(x+14,innerWidth-r.width-8))+"px";tip.style.top=(y-r.height-10<70?y+18:y-r.height-10)+"px";};
+  document.addEventListener("pointermove",e=>{const t=e.target.closest?.("[data-tip]");if(t)show(t,e.clientX,e.clientY);else tip.style.display="none";});
+  document.addEventListener("click",e=>{const t=e.target.closest?.("[data-tip]");if(t)show(t,e.clientX,e.clientY);});
+  document.addEventListener("focusin",e=>{const t=e.target.closest?.("[data-tip]");if(t){const r=t.getBoundingClientRect();show(t,r.left,r.top);}});
+  document.addEventListener("focusout",()=>tip.style.display="none");
+  document.addEventListener("scroll",()=>tip.style.display="none",{passive:true});}
+function renderHeat(){
+  const veld=veldPrijs(),cols=M.conc;
+  const bg=n=>n<=80?"var(--under-2)":n<95?"var(--under-1)":n<=105?"var(--mid)":n<120?"var(--over-1)":"var(--over-2)";
+  let onder=0,tot=0;
+  const body=M.groepen.map(g=>`<tr class="${g.key===S.groep?"sel":""}"><td class="l"><button data-groep="${esc(g.key)}" aria-pressed="${g.key===S.groep}">${esc(g.key)} <span style="color:var(--ink-3);margin-left:4px" class="num">${g.n}</span></button></td>`+
+    cols.map(rid=>{if(!M.telt.has(rid))return `<td><span class="cell na" data-tip="${esc(naam(rid))} telt deze week niet mee (kwaliteitspoort)">×</span></td>`;
+      const i=index(rid,M.w,g.aud,g.type,veld),c=stat(rid,M.w,g.aud,g.type);
+      if(i==null)return `<td><span class="cell na" data-tip="${esc(naam(rid))} · ${esc(g.key)}: ${c?c.active_count:0} artikelen — te klein voor een index (drempel ${MIN_GROUP})">–</span></td>`;
+      tot++;if(i<95)onder++;const o=stat(EIGEN,M.w,g.aud,g.type);
+      return `<td><span class="cell num" tabindex="0" style="background:${bg(i)}" data-tip="${esc(`<b>${esc(naam(rid))} · ${esc(g.key)}</b><br>index ${i} = ${eur(c[veld])} ÷ ${eur(o[veld])} × 100<br>n = ${c.active_count} vs. terStal ${o.active_count}`)}">${i}</span></td>`;}).join("")+`</tr>`).join("");
+  $("heat").innerHTML=`<caption class="sr">Prijsindex per groep en bron, terStal = 100</caption><thead><tr><th class="l" scope="col">groep <span style="font-weight:400">(n terStal)</span></th>${cols.map(r=>`<th scope="col"><i class="dot" style="background:${col(r)}"></i> ${esc(naam(r))}</th>`).join("")}</tr></thead><tbody>${body}</tbody>`;
+  $("heat-h").textContent=tot?`In ${onder} van ${tot} groep-broncombinaties zit de concurrent meer dan 5 punten onder ons${S.basis==="stuk"?" (per stuk)":""}`:"Prijsindex per groep";
+  $("heat-n").textContent=`Prijsindex = mediaanprijs ${S.basis==="stuk"?"per stuk":"per artikel"} concurrent ÷ terStal × 100. Warm (bruin) = concurrent goedkoper (prijsdruk), koel (grijsblauw) = duurder (ruimte). Gedempte schaal, los van de bronkleuren. Klik op een groep voor ladder, trend en artikelen.`;
+  $("heat-leg").innerHTML=[["--under-2","≤ 80"],["--under-1","81–94"],["--mid","95–105 pari"],["--over-1","106–119"],["--over-2","≥ 120"]].map(([v,l])=>`<span><i style="background:var(${v})"></i>${l}</span>`).join("")+`<span>– te klein (n &lt; ${MIN_GROUP})</span><span>× telt niet mee</span>`;
+  $("heat-src").innerHTML=`Bron: <code>weekly_stats.${veld}</code> ${wk(M.w)} · terStal = 100${D.mode==="demo"?" · demodata":""}`;
+}
+const breedte=id=>Math.round(Math.max(300,Math.min(640,$(id).clientWidth||620)));
+function renderLadder(){
+  const [aud,type]=S.groep?S.groep.split(" / "):[];const veld=S.basis==="stuk"?"prijs_per_stuk":"voor_prijs";
+  const rows=M.arts.filter(a=>a.hoofdcategorie===aud&&a.categorie===type&&M.telt.has(a.bron));
+  const per=M.rids.filter(r=>M.telt.has(r)).map(rid=>{const m=new Map();rows.filter(a=>a.bron===rid).forEach(a=>m.set(a[veld],(m.get(a[veld])||0)+1));return {rid,pts:[...m].sort((a,b)=>a[0]-b[0])};}).filter(r=>r.pts.length);
+  const G=M.gaps.get(S.groep)||{},stukB=S.basis==="stuk",gap=stukB?G.stuk:G.art;
+  if(!per.length){$("ladder").innerHTML=`<div class="empty">Geen artikelen in deze groep.</div>`;$("lad-h").textContent="Prijzenladder";$("lad-tbl").innerHTML="";return;}
+  const all=per.flatMap(r=>r.pts.map(p=>p[0])),hi95=quant(all,.97),X0=0,X1=Math.ceil(Math.min(Math.max(...all),hi95*1.15));
+  const W=breedte("ladder"),RH=36,L=64,R=14,T=10,H=T+per.length*RH+26,HH=H+18,x=v=>L+(Math.min(v,X1)-X0)/(X1-X0)*(W-L-R);
+  const maxN=Math.max(...per.flatMap(r=>r.pts.map(p=>p[1]))),rad=n=>3+Math.sqrt(n/maxN)*(W<420?8:10);
+  const ruw=X1/(W<420?5:9),step=[1,2,5,10,20].find(v=>v>=ruw)||20;
+  let s=`<svg width="${W}" height="${HH}" viewBox="0 0 ${W} ${HH}" role="img" aria-label="Prijzenladder ${esc(S.groep)}: prijspunten per bron, grootte = aantal artikelen. Tabel hieronder.">`;
+  if(gap)s+=`<rect x="${x(gap.lo)}" y="${T}" width="${x(gap.hi)-x(gap.lo)}" height="${per.length*RH}" fill="var(--ink)" opacity=".07"/><line x1="${x(gap.lo)}" x2="${x(gap.lo)}" y1="${T}" y2="${T+per.length*RH}" stroke="var(--ink-2)" stroke-dasharray="3 3"/><line x1="${x(gap.hi)}" x2="${x(gap.hi)}" y1="${T}" y2="${T+per.length*RH}" stroke="var(--ink-2)" stroke-dasharray="3 3"/>`;
+  for(let e=0;e<=X1;e+=step)s+=`<line x1="${x(e)}" x2="${x(e)}" y1="${T}" y2="${T+per.length*RH}" stroke="var(--line)"/><text x="${x(e)}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--ink-3)">€${e}</text>`;
+  per.forEach((r,i)=>{const cy=T+i*RH+RH/2;
+    s+=`<text x="${L-10}" y="${cy+4}" text-anchor="end" font-size="12" fill="var(--ink)" font-weight="${r.rid===EIGEN?700:400}">${esc(naam(r.rid))}</text><line x1="${L}" x2="${W-R}" y1="${cy}" y2="${cy}" stroke="var(--line)"/>`;
+    r.pts.forEach(([p,n])=>{s+=`<circle cx="${x(p)}" cy="${cy}" r="${rad(n).toFixed(1)}" tabindex="0" fill="${col(r.rid)}" fill-opacity=".85" stroke="var(--surface)" stroke-width="1.5" data-tip="${esc(`<b>${esc(naam(r.rid))}</b> · ${eur(p)}${p>X1?" (buiten as)":""}<br>${n} artikel${n===1?"":"en"}`)}"/>`;});});
+  if(gap)s+=`<text x="${(x(gap.lo)+x(gap.hi))/2}" y="${T+per.length*RH+0}" dy="-4" text-anchor="middle" font-size="11" fill="var(--ink-2)" font-weight="600" paint-order="stroke" stroke="var(--surface)" stroke-width="3">${G.echt?"onbezet":stukB?"gat per stuk":"gat per artikel"}</text>`;
+  s+=`<text x="${W-R}" y="${HH-4}" text-anchor="end" font-size="11" fill="var(--ink-3)">${S.basis==="stuk"?"prijs per stuk (€)":"voor-prijs per artikel (€)"} · as vanaf €0</text></svg>`;
+  $("ladder").innerHTML=s;
+  $("lad-tbl").innerHTML=`<summary>Toon als tabel</summary><div class="scroll"><table><caption class="sr">Prijspunten per bron in ${esc(S.groep)}</caption><thead><tr><th scope="col">bron</th><th scope="col">artikelen</th><th scope="col" style="text-align:left">prijspunten (aantal artikelen)</th></tr></thead><tbody>${per.map(r=>`<tr><td>${esc(naam(r.rid))}</td><td>${r.pts.reduce((t,p)=>t+p[1],0)}</td><td style="text-align:left;white-space:normal">${r.pts.map(([p,n])=>`${eur(p)} (${n})`).join(" · ")}</td></tr>`).join("")}</tbody></table></div>`;
+  const mpT=`${pct(G.mp||0)} multipacks`;
+  $("lad-h").textContent=G.echt?`Onbezet veld in ${S.groep}: wij staan met ${G.art.nOwn} artikelen alleen tussen ${eur(G.art.lo)} en ${eur(G.art.hi)}${G.multi?", ook per stuk":""}`:
+    G.art?`Geen vrij veld in ${S.groep}: het gat ${eur(G.art.lo)}–${eur(G.art.hi)} per artikel verdwijnt per stuk (${mpT})`:
+    G.stuk?`Geen vrij veld in ${S.groep}: alleen per stuk een gat ${eur(G.stuk.lo)}–${eur(G.stuk.hi)}, per artikel niet`:`Geen onbezet veld in ${S.groep}: rond elk prijspunt van ons zit een concurrent`;
+  $("lad-n").textContent=`Elke stip is een prijspunt, de grootte is het aantal artikelen. Onbezet veld = gat van ≥ ${Math.round((GAP_RATIO-1)*100)}% tussen twee opeenvolgende concurrent-prijspunten (elk ≥ ${GAP_MIN_PUNT} artikelen) waarbinnen wij met ≥ ${GAP_MIN_EIGEN} artikelen staan. Bij ≥ ${pct(MULTIPACK_MIN)} multipacks moet het gat ook per stuk bestaan — zelfde regel als het signaal.`;
+  $("lad-src").innerHTML=`Bron: <code>v_artikelen_week.${veld}</code> ${wk(M.w)} · alleen bronnen die meetellen${hi95*1.15<Math.max(...all)?` · as afgekapt op €${X1}; duurdere punten staan op de rand`:""}${D.mode==="demo"?" · demodata":""}`;
+}
+function lijnGrafiek(id,series,fmt,eenheid,vanafNul){
+  const weeks=D.weeks.slice(0,D.weeks.indexOf(M.w)+1),W=breedte(id),smal=W<420,H=smal?230:250,L=smal?40:46,R=smal?92:118,T=12,B=28;
+  const all=series.flatMap(s=>s.v).filter(v=>v!=null);if(!all.length){$(id).innerHTML=`<div class="empty">Geen data in deze groep.</div>`;$(id+"-tbl").innerHTML="";return;}
+  let min=vanafNul?0:Math.min(...all),max=Math.max(...all);const ruw=(max-min||max||1)/4,mag=Math.pow(10,Math.floor(Math.log10(ruw))),st=[1,2,2.5,5,10].map(m=>m*mag).find(m=>m>=ruw);
+  min=Math.floor(min/st)*st;max=Math.ceil(max/st)*st;if(max===min)max=min+st;const nT=Math.round((max-min)/st);
+  const dec=st>=1?0:st>=.1?1:2,tick=fmt.as?v=>fmt.as(v,dec):fmt;
+  const x=i=>L+i*(W-L-R)/Math.max(1,weeks.length-1),y=v=>T+(1-(v-min)/(max-min))*(H-T-B);
+  let s=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(eenheid)} per bron, ${weeks.length} weken. Tabel hieronder.">`;
+  for(let g=0;g<=nT;g++){const gv=min+st*g,gy=y(gv);s+=`<line x1="${L}" x2="${W-R}" y1="${gy}" y2="${gy}" stroke="${g===0&&min===0?"var(--line-2)":"var(--line)"}"/><text x="${L-8}" y="${gy+4}" text-anchor="end" font-size="11" fill="var(--ink-3)">${tick(gv)}</text>`;}
+  if(min>0)s+=`<path d="M${L-4},${H-B+3} l3,-3 l3,6 l3,-3" fill="none" stroke="var(--ink-2)" stroke-width="1.2"/><text x="${L+10}" y="${H-B-5}" font-size="10.5" fill="var(--ink-2)">as begint bij ${tick(min)}</text>`;
+  weeks.forEach((w,i)=>{if(smal&&i%2!==(weeks.length-1)%2)return;s+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--ink-3)">${i===0||(smal&&i<2)?"wk ":""}${isoWeek(w).w}</text>`;});
+  const ends=[];
+  series.forEach(se=>{let seg=[],d="";se.v.forEach((v,i)=>{if(v==null){if(seg.length)d+="M"+seg.join("L");seg=[];}else seg.push(`${x(i).toFixed(1)},${y(v).toFixed(1)}`);});if(seg.length)d+="M"+seg.join("L");
+    s+=`<path d="${d}" fill="none" stroke="${col(se.rid)}" stroke-width="${se.rid===EIGEN?2.6:1.8}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    let li=-1;se.v.forEach((v,i)=>{if(v!=null)li=i;});
+    if(li>=0){s+=`<circle cx="${x(li)}" cy="${y(se.v[li])}" r="3.5" fill="${col(se.rid)}" stroke="var(--surface)" stroke-width="1.5"/>`;ends.push({rid:se.rid,y0:y(se.v[li]),y:y(se.v[li]),x:x(li),li});}});
+  // labels in de rechterkolom: bronkleur-stip + naam, met een dunne verbindingslijn naar het lijneinde
+  ends.sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<13)ends[i].y=ends[i-1].y+13;
+  for(let i=ends.length-1;i>=0;i--){const mx=H-B-(ends.length-1-i)*13;if(ends[i].y>mx)ends[i].y=mx;}
+  ends.forEach(e=>{const lx=W-R+16,stop=e.li<weeks.length-1;
+    s+=(Math.abs(e.y-e.y0)>1||stop?`<path d="M${e.x+6},${e.y0} H${lx-14} L${lx-8},${e.y}" fill="none" stroke="var(--line-2)" stroke-width=".75" stroke-dasharray="1 2"/>`:"")+`<circle cx="${lx-3}" cy="${e.y}" r="3" fill="${col(e.rid)}"/>`+
+      `<text x="${lx+4}" y="${e.y+4}" font-size="11" fill="var(--ink-2)" font-weight="${e.rid===EIGEN?700:400}">${esc(naam(e.rid))}${stop?` <tspan fill="var(--ink-3)">t/m ${isoWeek(weeks[e.li]).w}</tspan>`:""}</text>`;});
+  weeks.forEach((w,i)=>{const rows=series.filter(se=>se.v[i]!=null).sort((a,b)=>b.v[i]-a.v[i]).map(se=>`<i style="background:${col(se.rid)}"></i>${esc(naam(se.rid))}: <b>${fmt(se.v[i])}</b>`).join("<br>");
+    const bw=(W-L-R)/Math.max(1,weeks.length-1);s+=`<rect x="${x(i)-bw/2}" y="${T}" width="${bw}" height="${H-T-B}" fill="transparent" data-tip="${esc(`<b>${wk(w)}</b> · ${esc(eenheid)}<br>${rows}`)}"/>`;});
+  $(id).innerHTML=s+`</svg>`;
+  $(id+"-tbl").innerHTML=`<summary>Toon als tabel</summary><div class="scroll"><table><caption class="sr">${esc(eenheid)} per bron per week</caption><thead><tr><th scope="col">bron</th>${weeks.map(w=>`<th scope="col">${wk(w)}</th>`).join("")}</tr></thead><tbody>${series.map(se=>`<tr><td>${esc(naam(se.rid))}</td>${se.v.map(v=>`<td>${v==null?"–":fmt(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+function renderTrends(){
+  const [aud,type]=S.groep?S.groep.split(" / "):[];const weeks=D.weeks.slice(0,D.weeks.indexOf(M.w)+1),stukB=S.basis==="stuk",mnaam=stukB?"Mediaan per stuk":"Mediaanprijs";
+  const reeks=veld=>M.rids.map(rid=>({rid,v:weeks.map(w=>{if(!teltMee(rid,w))return null;const r=stat(rid,w,aud,type);return r&&r.active_count>=(veld==="active_count"?1:MIN_GROUP)?r[veld]:null;})})).filter(s=>s.v.some(v=>v!=null));
+  const omvAbs=reeks("active_count");let omv=omvAbs;
+  const f1=v=>v.toFixed(1).replace(".",",");
+  if(S.omv==="idx")omv=omv.map(s=>{const b=s.v.find(v=>v!=null);return {...s,v:s.v.map(v=>v==null?null:Math.round(v/b*1000)/10)};});
+  const fIdx=Object.assign(v=>f1(v),{as:(v,d)=>v.toFixed(d).replace(".",",")});
+  lijnGrafiek("tr-omvang",omv,S.omv==="idx"?fIdx:v=>nf0.format(v),S.omv==="idx"?"omvang, index (eerste week = 100)":"aantal artikelen",S.omv!=="idx");
+  lijnGrafiek("tr-prijs",reeks(veldPrijs()),v=>eur(v),stukB?"mediaanprijs per stuk (€)":"mediaanprijs per artikel (€)",true);
+  // koppen: alleen bronnen die deze week meetellen; een bron die uitviel komt niet in de kop
+  const li=weeks.length-1,nu=s=>s.v[li]!=null&&M.telt.has(s.rid),groeiVan=s=>{const a=s.v.find(v=>v!=null);return (s.v[li]-a)/a;};
+  const groei=omvAbs.filter(s=>s.rid!==EIGEN&&nu(s)).map(s=>({rid:s.rid,g:groeiVan(s)})).sort((a,b)=>Math.abs(b.g)-Math.abs(a.g))[0];
+  const eigS=omvAbs.find(s=>s.rid===EIGEN&&nu(s)),eg=eigS?groeiVan(eigS):null;
+  const nW=`${weeks.length} ${weeks.length===1?"week":"weken"}`;
+  $("tr1-h").textContent=weeks.length<2?`Omvang ${S.groep}: eerste week, nog geen trend`:groei&&Math.abs(groei.g)>=.05?`Omvang ${S.groep}: ${naam(groei.rid)} ${sgn(groei.g*100)}% in ${nW}, terStal ${eg==null?"–":sgn(eg*100)+"%"}`:`Omvang ${S.groep}: geen concurrent beweegt meer dan 5% in ${nW}`;
+  $("tr1-n").textContent=S.omv==="idx"?"Index, eerste week met data = 100. Eén meetlat; de as begint niet bij 0 (gemarkeerd), dus kleine verschillen ogen groot.":"Aantal actieve artikelen per bron, as vanaf 0. Schakel naar index om kleine en grote bronnen te vergelijken.";
+  const pr=reeks(veldPrijs()),beweg=li<1?null:pr.filter(s=>s.rid!==EIGEN&&nu(s)&&s.v[li-1]!=null&&M.teltVorig.has(s.rid)).map(s=>({rid:s.rid,g:(s.v[li]-s.v[li-1])/s.v[li-1]})).sort((a,b)=>Math.abs(b.g)-Math.abs(a.g))[0];
+  $("tr2-h").textContent=beweg&&Math.abs(beweg.g)>=MEDIAN_SIGNAL?(()=>{const e=M.ev?.get(`${beweg.rid}|${aud}|${type}`)||{op:0,neer:0},nP=beweg.g>0?e.op:e.neer,n=stat(beweg.rid,M.w,aud,type).active_count,mix=!(nP>=MIX_MIN_ART&&nP/n>=MIX_MIN_AANDEEL);
+    return `${mnaam} ${S.groep}: ${naam(beweg.rid)} ${sgn(beweg.g*100)}% t.o.v. ${wk(M.pw)}${mix?` — mixeffect, ${nP} van ${n} artikelen ${nP===1?"veranderde":"veranderden"} van prijs`:` (${nP} artikelen ${beweg.g>0?"verhoogd":"verlaagd of afgeprijsd"})`}`;})():`${mnaam} ${S.groep}: geen beweging boven ${pct(MEDIAN_SIGNAL)} deze week`;
+  $("tr2-n").textContent=`Mediaan ${stukB?"per stuk":"per artikel"} in euro. Bronnen met minder dan ${MIN_GROUP} artikelen in de groep zijn weggelaten; een lijn die eerder stopt = bron telde daarna niet mee en staat niet in de kop. As vanaf €0. Of een verschuiving een echte prijswijziging is, staat bij het signaal (mixeffect).`;
+  $("tr-leg").innerHTML="";
+  $("tr-src").innerHTML=`Bron: <code>weekly_stats.active_count</code> en <code>weekly_stats.${veldPrijs()}</code>, ${wk(weeks[0])}–${wk(M.w)} · kleur volgt de bron${D.mode==="demo"?" · demodata":""}`;
+  // sectiekop: bewering over de gekozen groep
+  const is=M.concTelt.map(r=>index(r,M.w,aud,type,veldPrijs())).filter(i=>i!=null),ond=is.filter(i=>i<95).length;
+  $("vd-h").textContent=is.length?`${S.groep}: ${ond} van ${is.length} concurrenten ${ond===1?"zit":"zitten"} meer dan 5 punten onder onze prijs${stukB?" (per stuk)":""}`:`${S.groep}: geen concurrent met genoeg artikelen voor een prijsvergelijking`;
+}
+const isNieuw=a=>M.nieuw.has(a.bron+"|"+a.artnr);
+function renderEtalage(){
+  const [aud,type]=S.groep.split(" / ");
+  const alle=M.arts.filter(a=>isNieuw(a)&&a.bron!==EIGEN&&M.telt.has(a.bron));
+  const ing=alle.filter(a=>a.hoofdcategorie===aud&&a.categorie===type);
+  const per=new Map();alle.forEach(a=>per.set(a.bron,(per.get(a.bron)||0)+1));const srt=[...per].sort((a,b)=>b[1]-a[1]),top=srt[0],gelijk=srt.filter(x=>x[1]===top?.[1]).map(x=>naam(x[0]));
+  $("eta-h").textContent=alle.length?`Instroom: ${alle.length} ${alle.length===1?"nieuw artikel":"nieuwe artikelen"} bij concurrenten, waarvan ${gelijk.length>1?"bij "+gelijk.slice(0,-1).join(", ")+" en "+gelijk.at(-1)+" elk "+top[1]:top[1]+" bij "+gelijk[0]}`:"Instroom: geen nieuwe artikelen deze week";
+  const toon=(ing.length?ing:alle).slice(0,10);
+  $("eta-n").textContent=ing.length?`${ing.length} nieuw in ${S.groep}; hieronder de eerste ${toon.length}. Alles staat in de explorer (filter "alleen nieuw").`:`Geen instroom in ${S.groep}; hieronder een greep uit de overige groepen.`;
+  $("etalage").innerHTML=toon.map(a=>`<div class="card item"><span class="bron" style="font-size:12px"><i class="dot" style="background:${col(a.bron)}"></i>${esc(naam(a.bron))}<span class="tag" style="margin-left:auto;font-weight:400">nieuw</span></span><span>${esc(a.artnaam)}</span><span class="p num">${a.van_prijs?`<span class="was">${eur(a.van_prijs)}</span>`:""}${eur(a.voor_prijs)}${a.stuks_per_verpakking>1?` <span class="g" style="font-weight:400">· ${eur(a.prijs_per_stuk)}/st</span>`:""}</span><span class="g">${esc(a.hoofdcategorie)} / ${esc(a.categorie)} · ${esc(a.maten||"")}</span></div>`).join("");
+  $("eta-src").innerHTML=`Bron: <code>price_events</code> (event = new) × <code>v_artikelen_week</code> ${wk(M.w)}${D.mode==="demo"?" · demodata":""}`;
+}
+const KOL=[["bron","bron"],["artnaam","artikel"],["hoofdcategorie","hoofdcat."],["categorie","categorie"],["kleur","kleur"],["maten","maten"],["stuks_per_verpakking","stuks",1],["van_prijs","van",1],["voor_prijs","voor",1],["prijs_per_stuk","per stuk",1],["actie","actie"]];
+const KOL_X=[["artnr","artnr"],["bron_categorie","broncategorie"],["week","week"]];
+function explRows(){const [aud,type]=S.groep.split(" / "),q=S.q.trim().toLowerCase();
+  return M.arts.filter(a=>S.bronnen.has(a.bron)&&(!S.fGroep||(a.hoofdcategorie===aud&&a.categorie===type))&&(!S.fNieuw||isNieuw(a))&&(!S.fSale||a.van_prijs!=null)&&(!S.fPrijs||M.gewijzigd.has(a.bron+"|"+a.artnr))&&(!S.prijs||(a.voor_prijs>=S.prijs[0]&&a.voor_prijs<=S.prijs[1]))&&(!q||`${a.artnaam} ${a.kleur} ${a.artnr}`.toLowerCase().includes(q)))
+    .sort((a,b)=>{const [k,d]=S.sort,x=a[k],y=b[k];return (x==null?1:y==null?-1:k==="bron"?VOLGORDE.indexOf(x)-VOLGORDE.indexOf(y):typeof x==="number"?x-y:String(x).localeCompare(String(y),"nl"))*d;});}
+function renderExplorer(){
+  const heeft=new Set(M.arts.map(a=>a.bron));
+  if(!S.bronnen)S.bronnen=new Set(M.rids.filter(r=>M.telt.has(r)));
+  $("bron-filter").innerHTML=M.rids.map(r=>`<button class="fchip b" data-b="${r}" aria-pressed="${S.bronnen.has(r)&&heeft.has(r)}" ${heeft.has(r)?"":`disabled title="Geen artikelen: run niet door de kwaliteitspoort"`}><i class="dot" style="background:${col(r)}"></i>${esc(naam(r))}${M.telt.has(r)?"":" × telt niet mee"}</button>`).join("")+
+    (S.prijs?`<button class="fchip" id="prijs-uit" aria-label="Verwijder prijsfilter">voor-prijs ${eur(S.prijs[0])}–${eur(S.prijs[1])} ✕</button>`:"");
+  const rows=explRows(),PS=innerWidth<700?10:25,pages=Math.max(1,Math.ceil(rows.length/PS));S.page=Math.min(S.page,pages-1);
+  const KOL_P=[["_vorig","vorige prijs",1],["_delta","Δ prijs",1]];
+  const kol=[...(S.fPrijs?[...KOL.slice(0,8),...KOL_P,...KOL.slice(8)]:KOL),...(S.fAlle?KOL_X:[])],gw=a=>M.gewijzigd.get(a.bron+"|"+a.artnr),cel=(a,k)=>k==="_vorig"?(gw(a)?.prev!=null?eur(gw(a).prev):"–"):k==="_delta"?(gw(a)?.prev?`<b>${sgn((a.voor_prijs/gw(a).prev-1)*100)}%</b> <span style="color:var(--ink-3)">${{price_down:"verlaagd",price_up:"verhoogd",promo_start:"afgeprijsd",promo_end:"actie voorbij"}[gw(a).event]}</span>`:"–"):k==="bron"?`<span class="bron"><i class="dot" style="background:${col(a.bron)}"></i>${esc(naam(a.bron))}</span>`:k==="artnaam"?`${esc(a.artnaam)}${isNieuw(a)?` <span class="tag">nieuw</span>`:""}`:["van_prijs","voor_prijs","prijs_per_stuk"].includes(k)?(a[k]==null?"–":k==="voor_prijs"?`<b>${eur(a[k])}</b>`:eur(a[k])):k==="week"?wk(a.week):esc(a[k]??"–");
+  $("expl").innerHTML=`<caption class="sr">Artikelen ${wk(M.w)} uit v_artikelen_week</caption><thead><tr>${kol.map(([k,l,r])=>`<th scope="col" class="${r?"r":""}" ${k[0]==="_"?"":`aria-sort="${S.sort[0]===k?(S.sort[1]>0?"ascending":"descending"):"none"}"`}>${k[0]==="_"?l:`<button data-sort="${k}">`}${k[0]==="_"?"":`${l}${S.sort[0]===k?(S.sort[1]>0?" ↑":" ↓"):""}</button>`}</th>`).join("")}<th scope="col">link</th></tr></thead><tbody>`+
+    (rows.slice(S.page*PS,S.page*PS+PS).map(a=>`<tr class="${M.telt.has(a.bron)?"":"nc"}">${kol.map(([k,,r])=>`<td class="${r?"r num":k==="artnaam"?"t":""}">${cel(a,k)}</td>`).join("")}<td>${/^https?:\/\//i.test(a.url||"")?`<a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">bekijk ↗</a>`:`<span style="color:var(--ink-3)" data-tip="Demodata: geen echte productpagina. In live opent dit de url uit v_artikelen_week.">demo</span>`}</td></tr>`).join("")||`<tr><td colspan="${kol.length+1}" class="empty">Geen artikelen binnen dit filter.</td></tr>`)+`</tbody>`;
+  $("pager").innerHTML=`<span class="num">${nf0.format(rows.length)} artikelen · pagina ${S.page+1} van ${pages}</span><span><button class="btn sm" id="pg-prev" ${S.page?"":"disabled"}>‹ Vorige</button> <button class="btn sm" id="pg-next" ${S.page<pages-1?"":"disabled"}>Volgende ›</button></span>`;
+  $("expl-h").textContent=`Artikel-explorer: ${nf0.format(rows.length)} artikelen${S.fGroep?" in "+S.groep:""}`;
+  $("expl-src").innerHTML=`Bron: <code>v_artikelen_week</code> ${wk(M.w)} · alle 15 velden beschikbaar via "alle velden" en in de CSV-export · "prijs gewijzigd" = <code>price_events</code> (price_down/up, promo_start/end) met vorige prijs · een bron die niet meetelt heeft deze week geen artikelen${D.mode==="demo"?" · demodata":""}`;
+}
+function exportCsv(){const k=["bron","week","artnr","artnaam","hoofdcategorie","categorie","bron_categorie","kleur","maten","stuks_per_verpakking","van_prijs","voor_prijs","prijs_per_stuk","actie","url"];
+  const q=v=>v==null?"":typeof v==="number"?String(v).replace(".",","):`"${String(v).replace(/"/g,'""')}"`;
+  const body=[[...k,"telt_mee",...(D.mode==="demo"?["demodata"]:[])].join(";"),...explRows().map(a=>[...k.map(f=>q(a[f])),M.telt.has(a.bron)?"ja":"nee",...(D.mode==="demo"?["ja"]:[])].join(";"))].join("\r\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+body],{type:"text/csv;charset=utf-8"}));a.download=`${D.mode==="demo"?"DEMO-":""}artikelen-${M.w}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+
+/* ---------------- render: vertrouwen ---------------- */
+function renderVertrouwen(){
+  const n=M.telt.size,t=M.rids.length,uit=M.rids.filter(r=>!M.telt.has(r));
+  $("vt-h").textContent=uit.length?`${n} van ${t} bronnen tellen mee; ${uit.map(naam).join(" en ")} ${uit.length===1?"is":"zijn"} uit alle cijfers gehouden`:`Alle ${t} bronnen tellen mee deze week`;
+  const LBL={ok:"✓ ok — telt mee",afwijkend:"▲ afwijkend — telt niet mee",fout:"✕ fout — telt niet mee"};
+  $("bronnen").innerHTML=`<caption class="sr">Bronstatus ${wk(M.w)}</caption><thead><tr><th scope="col">Bron</th><th scope="col">Status</th><th scope="col" class="r">Deze run</th><th scope="col" class="r">In cijfers</th><th scope="col">Strategie</th><th scope="col">Laatste run</th><th scope="col">Toelichting</th></tr></thead><tbody>`+M.rids.map(rid=>{const r=runStatus(rid,M.w);const inDb=M.cur.filter(x=>x.retailer_id===rid).reduce((s,x)=>s+x.active_count,0);const st=r?.status||"fout";
+    return `<tr><td><span class="bron"><i class="dot" style="background:${col(rid)}"></i>${esc(naam(rid))}</span>${rid===EIGEN?` <span class="tag">referentie = 100</span>`:""}</td><td><span class="st ${st}">${LBL[st]||esc(st)}</span></td><td class="r num">${r?nf0.format(r.products_found):"–"}</td><td class="r num">${M.telt.has(rid)?nf0.format(inDb):"0"}</td><td>${esc(r?.strategy||"–")}</td><td class="num">${r?esc(nlTijd(r.run_at)):"geen run"}</td><td style="color:var(--ink-2)">${esc(r?.note||(st==="ok"?"volledig":"geen run deze week"))}</td></tr>`;}).join("")+`</tbody>`;
+  $("vt-src").innerHTML=`Bron: <code>scrape_runs</code> ${wk(M.w)} (laatste run per bron) · kwaliteitspoort: <code>_beoordeel</code> in de scraper${D.mode==="demo"?" · demodata — statussen zijn gesimuleerd":""}`;
+  $("srcpill").innerHTML=`<span><b>${n}/${t}</b><span class="lbl"> bronnen tellen mee</span>${uit.length?`<span class="lbl"> · ✕ ${uit.map(naam).join(", ")}</span>`:""}</span>`;
+  $("defs").innerHTML=[
+    ["Prijsindex (dimensieloos)","Mediaanprijs concurrent ÷ mediaanprijs terStal × 100, per groep. terStal = 100. Alleen als beide ≥ "+MIN_GROUP+" artikelen voeren. Prijsindex veld = gemiddelde van de groepsindexen, gewogen naar ons aantal artikelen. Kompas, geen rechter: kwaliteitsverschil is online onzichtbaar."],
+    ["Mediaan en instapniveau (€)","Mediaan = middelste voor-prijs in de groep; instap = 25e percentiel (p25). Per artikel, of per stuk (prijs ÷ stuks in de verpakking) via de schakelaar."],
+    ["Sale-druk (%) en verschil (%-pt)","Aandeel artikelen met een doorgestreepte van-prijs. Week-op-week-verschil altijd in procentpunten."],
+    ["In- en uitstroom (artikelen)","Artikelen die deze week voor het eerst (new) of niet meer (gone) zijn gezien."],
+    ["Signaaldrempels","Omvang ±"+pct(COUNT_SIGNAL)+" en ≥ 5 artikelen; mediaan ±"+pct(MEDIAN_SIGNAL)+"; instap ±"+pct(ENTRY_SIGNAL)+"; sale ±"+SALE_SIGNAL*100+" %-pt. Groep ≥ "+MIN_GROUP+" artikelen. Bron: scraper/report.py."],
+    ["Betrouwbaar vs. indicatief","Top-3 alleen uit groepen ≥ "+MIN_GROUP_MAIL+" artikelen, bron ok in beide weken, omvangverschil ≥ "+OMVANG_MIN_ABS+". Bron: scraper/signals.py."],
+    ["Mixeffect","Een mediaan- of instapsignaal telt alleen als prijsbeweging wanneer ≥ "+MIX_MIN_ART+" artikelen en ≥ "+pct(MIX_MIN_AANDEEL)+" van de groep deze week een prijs- of actiewijziging hadden (price_events). Anders: verschuiving door in-/uitstroom → niets doen. Valt het samen met een omvangsignaal, dan staat het daarbij."],
+    ["Per stuk","Voert de groep ≥ "+pct(MULTIPACK_MIN)+" multipacks (bij ons of de concurrent), dan toont de so-what ook de index per stuk. Een bedreiging vereist dat beide onder 95 liggen."],
+    ["Persistentie","nieuw = eerste week; houdt aan = 2 weken dezelfde richting (×1,5); trend = 3+ weken (×2)."],
+    ["Prioriteit en top-3","|Δ| × ln(n+1) × persistentie (zoals de weekmail) × (1 + 5 × aandeel van de groep in ons eigen assortiment). Onbezet veld: gatgrootte (max. 50%) × ln(eigen artikelen in het gat + 1), zelfde vermenigvuldiger. Top-3: eerst elke bedreiging met hoge blootstelling, daarna op prioriteit; max. één per bron per groep."],
+    ["Onbezet veld","Gat van ≥ "+Math.round((GAP_RATIO-1)*100)+"% tussen twee opeenvolgende prijspunten van concurrenten (elk ≥ "+GAP_MIN_PUNT+" artikelen, alleen bronnen die meetellen) waarbinnen wij met ≥ "+GAP_MIN_EIGEN+" artikelen staan. Voert de groep ≥ "+pct(MULTIPACK_MIN)+" multipacks, dan moet het gat ook per stuk bestaan; anders is het een verpakkingseffect en volgt 'niets doen'. Signaal en prijzenladder gebruiken dezelfde berekening."],
+    ["Bedreiging","Concurrent verlaagt prijs of start sale en zit daarna > 5 punten onder ons (index < 95); of bouwt een groep uit waarin wij ≥ "+MIN_GROUP+" artikelen voeren."],
+    ["Kans","De laagste concurrent in de groep verhoogt zijn prijs (de bodem van het veld schuift op), een concurrent saneert een groep waarin wij staan, of er is onbezet veld rond een eigen prijspunt (per artikel én per stuk)."],
+    ["Deadline","Prijs- en sale-acties: vrijdag van de lopende week. Assortiment en kansen: de volgende maandagcockpit. Aan te passen per actie."],
+    ["Geparkeerd","Een bedreiging of kans die niet in de top-3 past, blijft in de signalenlijst staan met het label 'geparkeerd' en wordt volgende week opnieuw gewogen. Geen eigenaar of deadline tot hij in de top-3 komt."],
+    ["Niets doen","Mixeffect, een andere concurrent blijft de bodem van het veld, groep buiten ons assortiment (< "+MIN_GROUP+" eigen artikelen), concurrent blijft op of boven ons niveau, opruiming (≥ "+pct(OPRUIMING_SALE)+" sale), aflopende sale, collectiewissel (instroom ≥ "+INSTROOM_MIN+" en ≥ "+pct(INSTROOM_AANDEEL)+" zonder omvangsignaal — cockpitregel) of verpakkingswissel."],
+    ["Impact (blootstelling)","Aantal eigen artikelen in de geraakte groep en hun aandeel in ons assortiment: hoog ≥ 10%, middel 4–10%, laag < 4%. Geen omzetprognose: er is geen omzetdata gekoppeld."],
+    ["Like-for-like","Week-op-week-cijfers vergelijken alleen bronnen die in beide weken meetellen."],
+    ["Tijden","Alle tijden in Nederlandse tijd (CET/CEST)."]].map(([t,d])=>`<div><dt>${t}</dt><dd>${d}</dd></div>`).join("");
+  renderLog();
+  $("foot").innerHTML=`${D.mode==="demo"?"<b>Demodata</b>: alle cijfers en bronstatussen zijn gesimuleerd; veldnamen en rekenregels zijn die van de echte tabellen. ":"Live data uit Supabase. "}Kleur volgt de bron, nooit de selectie. Peiling = online assortiment; folder en winkelbezoek blijven de flankdekking. Maandagcockpit v4.`;
+}
+function renderLog(){
+  const regels=(M.acties||[]).map((a,i)=>{const b=besluit(a.id);if(!b.status)return null;
+    return `- W${String(isoWeek(M.w).w).padStart(2,"0")} · ${i+1} · ${a.rid?naam(a.rid)+" ":""}${gnaam(a.aud,a.type)}: ${b.status==="akkoord"?(b.aangepast?"aangepast akkoord — ":"")+a.actie:"verworpen — "+a.kop} · eigenaar ${eig(a)} · deadline ${datum(b.deadline||a.deadline)}${b.notitie?" · notitie: "+b.notitie:""} · uitkomst: …`;}).filter(Boolean);
+  const nBesl=regels.length,nA=(M.acties||[]).length;$("log-h").textContent=nA?`${nBesl} van ${nA} ${nA===1?"actie":"acties"} besloten in ${wk(M.w)}`:`Geen acties om over te besluiten in ${wk(M.w)}`;
+  $("log").textContent=regels.length?(D.mode==="demo"?"# DEMO — niet overnemen in reports/besluiten.md\n":"")+regels.join("\n"):"Nog geen besluiten vastgelegd. Kies bij een actie: Akkoord, Aanpassen of Verwerp.";
+}
+
+/* ---------------- controller ---------------- */
+function renderVerdieping(){
+  $("groep-sel").innerHTML=M.groepen.map(g=>`<option value="${esc(g.key)}" ${g.key===S.groep?"selected":""}>${esc(g.key)} (${g.n})</option>`).join("");
+  document.querySelectorAll("#basis-seg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.b===S.basis));
+  document.querySelectorAll("#omv-seg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===S.omv));
+  renderHeat();renderLadder();renderTrends();renderEtalage();renderExplorer();
+}
+function urlState(){const p=new URLSearchParams(location.search);const w=isoWeek(S.week);p.set("wk",`${w.y}-W${String(w.w).padStart(2,"0")}`);if(S.groep)p.set("groep",S.groep);p.set("basis",S.basis);S.sigF==="actie"?p.delete("oordeel"):p.set("oordeel",S.sigF);S.sigT==="alle"?p.delete("type"):p.set("type",S.sigT);S.fNieuw?p.set("nieuw","1"):p.delete("nieuw");S.fSale?p.set("sale","1"):p.delete("sale");S.fPrijs?p.set("prijs","1"):p.delete("prijs");history.replaceState(null,"","?"+p.toString()+location.hash);}
+async function kiesWeek(w){S.week=w;S.page=0;S.edit=null;S.prijs=null;S.open??=new Set();bouwModel();await kiesActies();
+  $("wk-sel").innerHTML=D.weeks.map(x=>`<option value="${x}" ${x===w?"selected":""}>${wk(x)}${innerWidth<700?"":" · "+datum(x).slice(3)}</option>`).join("");
+  const i=D.weeks.indexOf(w);$("wk-prev").disabled=i<=0;$("wk-next").disabled=i>=D.weeks.length-1;
+  renderExec();renderSignalen();renderVerdieping();renderVertrouwen();urlState();}
+function naarBewijs(a){S.groep=gnaam(a.aud,a.type);S.fGroep=true;$("f-groep").checked=true;
+  // bewijs reproduceert het signaal: alleen bronnen die meetellen; onbezet veld = prijsfilter op het gat
+  S.bronnen=new Set(a.rid?[a.rid,EIGEN]:M.rids.filter(r=>M.telt.has(r)));S.prijs=a.soort==="ladder"?[a.gap.lo,a.gap.hi]:null;if(a.soort==="ladder")S.sort=["voor_prijs",1];
+  S.fNieuw=a.soort==="omvang"&&a.r>0;$("f-nieuw").checked=S.fNieuw;S.fSale=a.soort==="sale";$("f-sale").checked=S.fSale;S.page=0;
+  // prijssignaal: alleen de artikelen van de concurrent die deze week van prijs veranderden, op prijspunt
+  S.fPrijs=(a.soort==="mediaan"||a.soort==="instap")&&!a.mix;$("f-prijs").checked=S.fPrijs;if(S.fPrijs){S.bronnen=new Set([a.rid]);S.sort=["voor_prijs",1];}
+  renderVerdieping();urlState();$("explorer").scrollIntoView({behavior:"instant",block:"start"});$("expl-h").focus({preventScroll:true});}
+/* focus blijft na een her-render op hetzelfde bedieningselement */
+function metFocus(fn){const el=document.activeElement,d=el?.dataset||{},kaart=el?.closest?.("[data-id]")?.dataset.id;
+  const q=v=>String(v).replace(/["\\]/g,"\\$&");
+  const sel=el?.id?"#"+el.id:d.sort?`#expl [data-sort="${q(d.sort)}"]`:d.f?`#sig-filters [data-f="${q(d.f)}"]`:d.t?`#sig-filters [data-t="${q(d.t)}"]`:d.b?`#bron-filter [data-b="${q(d.b)}"]`:d.groep?`#heat [data-groep="${q(d.groep)}"]`:d.done?`[data-done="${q(d.done)}"]`:kaart?`[data-id="${q(kaart)}"] `:null;
+  fn();if(!sel)return;const n=kaart&&!el.id?(document.querySelector(sel+`[data-act="${q(d.act)}"]`)||document.querySelector(sel+"input")||[...document.querySelectorAll(sel+"button")].find(x=>x.offsetParent)):document.querySelector(sel);n?.focus({preventScroll:true});}
+function bind(){
+  tipBind();
+  $("wk-sel").onchange=e=>kiesWeek(e.target.value);
+  $("wk-prev").onclick=()=>kiesWeek(D.weeks[D.weeks.indexOf(S.week)-1]);
+  $("wk-next").onclick=()=>kiesWeek(D.weeks[D.weeks.indexOf(S.week)+1]);
+  $("thema").onclick=()=>{const cur=document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");const nw=cur==="dark"?"light":"dark";document.documentElement.dataset.theme=nw;$("thema").setAttribute("aria-pressed",nw==="dark");try{localStorage.setItem("cockpit-thema",nw);}catch{}};
+  $("acties").onclick=e=>{const b=e.target.closest("[data-act]");if(!b)return;const id=b.closest("[data-id]").dataset.id,a=M.acties.find(x=>x.id===id),act=b.dataset.act;
+    if(act==="bewijs")return naarBewijs(a);
+    const snap={kop:a.kop,eigenaarNu:eig(a),dl:besluit(id).deadline||a.deadline};
+    if(act==="akkoord"||act==="verworpen")zetBesluit(id,{status:act,...snap});
+    if(act==="undo")zetBesluit(id,{status:null});
+    if(act==="edit")S.edit=id;
+    if(act==="klap"){S.open.has(id)?S.open.delete(id):S.open.add(id);}
+    if(act==="cancel")S.edit=null;
+    if(act==="save"){const nm=$("e-eig").value.trim();
+      if(nm&&nm!==EIGENAAR[a.aud]&&$("e-vast").checked){const e=eigenaren();e[a.aud]=nm;try{localStorage.setItem(LS_EIG,JSON.stringify(e));}catch{}}
+      zetBesluit(id,{status:"akkoord",aangepast:true,kop:a.kop,eigenaar:nm||null,eigenaarNu:nm||eig(a),deadline:$("e-dl").value||null,dl:$("e-dl").value||a.deadline,notitie:$("e-not").value.trim()});S.edit=null;}
+    metFocus(()=>{renderExec();renderLog();});};
+  $("sig-filters").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.f)S.sigF=b.dataset.f;if(b.dataset.t)S.sigT=b.dataset.t;metFocus(renderSignalen);urlState();};
+  $("signalen").addEventListener("click",e=>{const b=e.target.closest("[data-bewijs]");if(b)naarBewijs(M.sig.find(s=>s.id===b.dataset.bewijs));});
+  $("groep-sel").onchange=e=>{S.groep=e.target.value;S.page=0;S.prijs=null;renderVerdieping();urlState();};
+  $("heat").onclick=e=>{const b=e.target.closest("[data-groep]");if(b){S.groep=b.dataset.groep;S.page=0;S.prijs=null;metFocus(renderVerdieping);urlState();}};
+  $("basis-seg").onclick=e=>{const b=e.target.closest("button");if(b){S.basis=b.dataset.b;renderVerdieping();urlState();}};
+  $("omv-seg").onclick=e=>{const b=e.target.closest("button");if(b){S.omv=b.dataset.m;renderVerdieping();}};
+  $("bron-filter").onclick=e=>{const b=e.target.closest("[data-b]");if(!b)return;const r=b.dataset.b;if(S.bronnen.has(r)){if(S.bronnen.size>1)S.bronnen.delete(r);}else S.bronnen.add(r);S.page=0;metFocus(renderExplorer);};
+  $("bron-filter").addEventListener("click",e=>{if(e.target.id==="prijs-uit"){S.prijs=null;S.page=0;renderExplorer();$("expl-h").focus();}});
+  $("q").oninput=e=>{S.q=e.target.value;S.page=0;renderExplorer();};
+  for(const [id,k] of [["f-groep","fGroep"],["f-nieuw","fNieuw"],["f-sale","fSale"],["f-prijs","fPrijs"],["f-alle","fAlle"]])$(id).onchange=e=>{S[k]=e.target.checked;S.page=0;renderExplorer();urlState();};
+  $("expl").onclick=e=>{const b=e.target.closest("[data-sort]");if(b){S.sort=S.sort[0]===b.dataset.sort?[S.sort[0],-S.sort[1]]:[b.dataset.sort,1];metFocus(renderExplorer);}};
+  $("pager").onclick=e=>{if(e.target.id==="pg-prev")S.page--;else if(e.target.id==="pg-next")S.page++;else return;metFocus(renderExplorer);};
+  $("csv").onclick=exportCsv;
+  $("exec").addEventListener("click",e=>{const bw=e.target.dataset?.bewijs;if(bw)return naarBewijs(M.sig.find(s=>s.id===bw));const k=e.target.dataset?.done;if(!k)return;const b=besluiten();if(b[k]){b[k].gedaan=!b[k].gedaan;try{localStorage.setItem(LS,JSON.stringify(b));}catch{}}metFocus(renderExec);});
+  $("log-json").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({besluiten:besluiten(),eigenaren:eigenaren()},null,2)],{type:"application/json"}));a.download=`${D.mode==="demo"?"DEMO-":""}besluiten-maandagcockpit.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
+  let rt,lw=innerWidth;addEventListener("resize",()=>{if(innerWidth===lw)return;lw=innerWidth;clearTimeout(rt);rt=setTimeout(()=>{renderLadder();renderTrends();},150);});
+  addEventListener("beforeprint",()=>{renderLadder();renderTrends();});
+  $("log-copy").onclick=()=>navigator.clipboard?.writeText($("log").textContent);
+  $("log-reset").onclick=()=>{const b=besluiten();for(const k of Object.keys(b))if(k.startsWith(`${D.mode}|${M.w}|`))delete b[k];try{localStorage.setItem(LS,JSON.stringify(b));}catch{}renderExec();renderLog();};
+}
+(async function start(){
+  try{const t=localStorage.getItem("cockpit-thema");if(t)document.documentElement.dataset.theme=t;}catch{}
+  const p=new URLSearchParams(location.search);
+  if(p.get("data")==="live"){
+    try{D=await Promise.race([liveData(),new Promise((_,no)=>setTimeout(()=>no(new Error("time-out na 15 s")),15000))]);$("banner").hidden=true;$("mode").textContent="LIVE";$("mode").classList.add("live");}
+    catch(err){D=demoData();$("banner").firstElementChild.innerHTML=`<b>DEMODATA</b> — live laden lukte niet (${esc(err.message||err)}). Alle cijfers hieronder zijn gesimuleerd. <a href="/">Naar het live dashboard →</a>`;}
+  }else D=demoData();
+  if(D.mode==="demo"){const st=document.createElement("style");st.textContent='@media print{@page{@bottom-center{content:"DEMODATA — gesimuleerd, niet gebruiken voor besluiten";font:7.5pt system-ui,sans-serif;color:#000}}}';document.head.appendChild(st);}
+  $("thema").setAttribute("aria-pressed",(document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"))==="dark");
+  if(p.get("basis")==="stuk")S.basis="stuk";
+  if(["bedreiging","kans","niets","alle"].includes(p.get("oordeel")))S.sigF=p.get("oordeel");
+  if(["prijs","assortiment","sale","instroom"].includes(p.get("type")))S.sigT=p.get("type");
+  if(p.get("nieuw")){S.fNieuw=true;$("f-nieuw").checked=true;} if(p.get("sale")){S.fSale=true;$("f-sale").checked=true;} if(p.get("prijs")){S.fPrijs=true;$("f-prijs").checked=true;}
+  const m=/^(\d{4})-W(\d{2})$/.exec(p.get("wk")||"");
+  let w=D.weeks[D.weeks.length-1];if(m){const f=D.weeks.find(x=>{const i=isoWeek(x);return i.y===+m[1]&&i.w===+m[2];});if(f)w=f;}
+  if(p.get("groep"))S.groep=p.get("groep");
+  bind();await kiesWeek(w);
+})();
+</script>
+</body>
+</html>
