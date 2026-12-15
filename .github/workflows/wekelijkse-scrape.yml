@@ -13,10 +13,15 @@
 # Sinds 14-09-2026 start de run om 03:07 in plaats van 06:07 (besluit eigenaar):
 # de meting duurt tot ruim twee uur, en de weekmail moet om 07:00 binnen zijn.
 #
-# Sinds 19-10-2026: GitHub start deze cron in deze repo structureel 5–6 uur te
-# laat (08:00–09:20 NL). Een externe trigger start de run daarom maandag om
-# 03:07 NL via workflow_dispatch; deze cron blijft staan als vangnet. De job
+# Sinds 19-10-2026: GitHub start deze cron in deze repo structureel uren te
+# laat (okt 07:00–08:17 NL, nov tot 10:46, 14-12-2026 pas 16:31). De eerder
+# genoemde externe trigger heeft nooit gedraaid. Sinds 15-12-2026 (besluit
+# eigenaar) start een geplande Claude-taak de run elke maandag om 03:07 NL
+# via workflow_dispatch; deze cron blijft staan als vangnet. De job
 # 'bewaking' zorgt dat het vangnet een al gemeten week niet opnieuw scrapet.
+#
+# Let op: de week volgt uit de rundatum (ISO-week, UTC). Een run op zondag
+# hoort dus bij de vórige week — verplaats de start nooit naar zondag.
 name: Wekelijkse scrape
 
 on:
