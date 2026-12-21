@@ -1,48 +1,48 @@
 {
- "week": "2026-12-14",
- "onderwerp": "W51 · Instroom bustier bij 2 bronnen · Wibra sale-druk baby sokken & panty's omhoog · 8/8 bronnen ok",
+ "week": "2026-12-21",
+ "onderwerp": "W52 · Instroom hemdje bij 2 bronnen · HEMA instap meisjes sokken & panty's omlaag · 8/8 bronnen ok",
  "top3": [
   {
-   "rid": "wibra",
-   "bron": "Wibra",
-   "aud": "baby",
+   "rid": "hema",
+   "bron": "HEMA",
+   "aud": "meisjes",
    "ptype": "sokken & panty's",
-   "soort": "sale",
-   "richting": 1,
-   "van": 0.0,
-   "naar": 0.4286,
+   "soort": "instap",
+   "richting": -1,
+   "van": 4.99,
+   "naar": 3.0,
    "weken": 1,
    "tag": "nieuw",
-   "tekst": "Wibra: sale-druk baby / sokken & panty's stijgt van 0% naar 43%",
-   "kop": "Wibra sale-druk baby sokken & panty's omhoog"
+   "tekst": "HEMA: instapniveau meisjes / sokken & panty's omlaag van €4,99 naar €3,00 (-40%)",
+   "kop": "HEMA instap meisjes sokken & panty's omlaag"
   },
   {
    "rid": "c-and-a",
    "bron": "C&A",
-   "aud": "onbekend",
+   "aud": "kinderen",
    "ptype": "nachtmode",
-   "soort": "omvang",
+   "soort": "instap",
    "richting": -1,
-   "van": 41,
-   "naar": 26,
-   "weken": 1,
-   "tag": "nieuw",
-   "tekst": "C&A saneert onbekend / nachtmode van 41 naar 26 artikelen (-37%)",
-   "kop": "C&A saneert onbekend nachtmode"
+   "van": 11.99,
+   "naar": 9.99,
+   "weken": 2,
+   "tag": "houdt aan",
+   "tekst": "C&A: instapniveau kinderen / nachtmode omlaag van €11,99 naar €9,99 (-17%)",
+   "kop": "C&A instap kinderen nachtmode omlaag"
   },
   {
    "rid": "terstal",
    "bron": "terStal familiemode",
-   "aud": "dames",
+   "aud": "meisjes",
    "ptype": "nachtmode",
    "soort": "sale",
-   "richting": -1,
-   "van": 0.6053,
-   "naar": 0.0278,
-   "weken": 2,
-   "tag": "houdt aan",
-   "tekst": "terStal familiemode: sale-druk dames / nachtmode daalt van 61% naar 3%",
-   "kop": "terStal familiemode sale-druk dames nachtmode omlaag"
+   "richting": 1,
+   "van": 0.1429,
+   "naar": 0.7619,
+   "weken": 1,
+   "tag": "nieuw",
+   "tekst": "terStal familiemode: sale-druk meisjes / nachtmode stijgt van 14% naar 76%",
+   "kop": "terStal familiemode sale-druk meisjes nachtmode omhoog"
   }
  ]
 }
