@@ -1,48 +1,48 @@
 {
- "week": "2026-12-21",
- "onderwerp": "W52 · Instroom hemdje bij 2 bronnen · HEMA instap meisjes sokken & panty's omlaag · 8/8 bronnen ok",
+ "week": "2026-12-28",
+ "onderwerp": "W53 · Instroom mouwen bij 2 bronnen · C&A breidt heren nachtmode uit · 7/8 bronnen ok",
  "top3": [
-  {
-   "rid": "hema",
-   "bron": "HEMA",
-   "aud": "meisjes",
-   "ptype": "sokken & panty's",
-   "soort": "instap",
-   "richting": -1,
-   "van": 4.99,
-   "naar": 3.0,
-   "weken": 1,
-   "tag": "nieuw",
-   "tekst": "HEMA: instapniveau meisjes / sokken & panty's omlaag van €4,99 naar €3,00 (-40%)",
-   "kop": "HEMA instap meisjes sokken & panty's omlaag"
-  },
   {
    "rid": "c-and-a",
    "bron": "C&A",
-   "aud": "kinderen",
+   "aud": "heren",
    "ptype": "nachtmode",
+   "soort": "omvang",
+   "richting": 1,
+   "van": 18,
+   "naar": 45,
+   "weken": 1,
+   "tag": "nieuw",
+   "tekst": "C&A breidt heren / nachtmode uit van 18 naar 45 artikelen (+150%)",
+   "kop": "C&A breidt heren nachtmode uit"
+  },
+  {
+   "rid": "primark",
+   "bron": "Primark",
+   "aud": "heren",
+   "ptype": "ondergoed",
    "soort": "instap",
-   "richting": -1,
-   "van": 11.99,
-   "naar": 9.99,
+   "richting": 1,
+   "van": 8.5,
+   "naar": 14.0,
    "weken": 2,
    "tag": "houdt aan",
-   "tekst": "C&A: instapniveau kinderen / nachtmode omlaag van €11,99 naar €9,99 (-17%)",
-   "kop": "C&A instap kinderen nachtmode omlaag"
+   "tekst": "Primark: instapniveau heren / ondergoed omhoog van €8,50 naar €14,00 (+65%)",
+   "kop": "Primark instap heren ondergoed omhoog"
   },
   {
    "rid": "terstal",
    "bron": "terStal familiemode",
    "aud": "meisjes",
    "ptype": "nachtmode",
-   "soort": "sale",
+   "soort": "mediaan",
    "richting": 1,
-   "van": 0.1429,
-   "naar": 0.7619,
+   "van": 12.0,
+   "naar": 19.99,
    "weken": 1,
    "tag": "nieuw",
-   "tekst": "terStal familiemode: sale-druk meisjes / nachtmode stijgt van 14% naar 76%",
-   "kop": "terStal familiemode sale-druk meisjes nachtmode omhoog"
+   "tekst": "terStal familiemode: mediaanprijs meisjes / nachtmode omhoog van €12,00 naar €19,99 (+67%)",
+   "kop": "terStal familiemode mediaan meisjes nachtmode omhoog"
   }
  ]
 }
