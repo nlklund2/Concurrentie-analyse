@@ -284,15 +284,21 @@ retailers:
     # (cards_from_html) kent het '€8<sup>99</sup>'-patroon hieronder.
     # Kosten: ±1 credit per categorie per week. Terug naar 'render' zodra
     # de controle verdwijnt (toegangscheck/validatie laat dat zien).
-    strategy: firecrawl
+    # W53 (28/29-12): Firecrawl haalt KiK niet meer op (HTTP 500 'All
+    # scraping engines failed', ook met residentieel IP), maar de Security
+    # Check voor het datacenter-IP is weg: diagnose 29-12 (run 52498988004)
+    # gaf HTTP 200 en 144 kaarten met prijs/promo via de browser. Dus terug
+    # naar 'render' (gratis). De firecrawl_*-instellingen blijven staan als
+    # terugweg.
+    strategy: render
+    enrich: false
+    max_categories: 45
+    max_pages_per_category: 15
     # Doorbladeren (?page=n) zoals de browser deed: alleen pagina 1 gaf 462
     # artikelen i.p.v. 661 (W45). Alleen volle pagina's krijgen een vervolg;
     # de cap houdt het totaal op ±1,5–2× het aantal categorieën.
     firecrawl_pages: 10
     firecrawl_page_cap: 90
-    # W53 (28/29-12): standaard-Firecrawl kreeg op elke pagina HTTP 500
-    # ('All scraping engines failed'); residentieel IP proberen, zoals Zeeman.
-    firecrawl_proxy: enhanced
     # Vaste categorieën (25-11): uit de sitemap koos de crawl elke week een
     # andere greep, waardoor 'magazijn/lingerie' (84 artikelen) in W48 wegviel
     # en als sanering in de signalen stond. Deze lijst is de unie van W45–W48
