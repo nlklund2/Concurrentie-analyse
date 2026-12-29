@@ -129,15 +129,17 @@ def scrape(cfg: RetailerCfg, http: Http, limit: int | None = None) -> ScrapeResu
     uit_kaarten = 0
     uit_json = 0
     missers = 0
+    mislukt = 0
     extra_paginas = 0
     for n, cat_url in enumerate(cats, start=1):
         cat_path = urlsplit(cat_url).path.strip("/").replace("/", " > ")
         html = _firecrawl_html(session, cat_url, res, actions=ACTIES_SCROLL,
-                               wait_ms=cfg.firecrawl_wait_ms)
+                               wait_ms=cfg.firecrawl_wait_ms, proxy=cfg.firecrawl_proxy)
         credits += 1
         if html is None:
             if res.error:      # sleutel ongeldig of credits op: stoppen
                 break
+            mislukt += 1
             continue
         found = products_from_html(html, cat_url)
         uit_json += len(found)
@@ -167,7 +169,7 @@ def scrape(cfg: RetailerCfg, http: Http, limit: int | None = None) -> ScrapeResu
                 break
             url = f"{cat_url}{'&' if '?' in cat_url else '?'}page={pagina}"
             html = _firecrawl_html(session, url, res, actions=ACTIES_SCROLL,
-                                   wait_ms=cfg.firecrawl_wait_ms)
+                                   wait_ms=cfg.firecrawl_wait_ms, proxy=cfg.firecrawl_proxy)
             credits += 1
             if html is None:
                 break
@@ -205,6 +207,9 @@ def scrape(cfg: RetailerCfg, http: Http, limit: int | None = None) -> ScrapeResu
                          "gerenderde HTML (geen ingebedde JSON)")
     res.notes.append(f"{credits} Firecrawl-credits gebruikt (± {credits} pagina's)")
     res.products = list(seen.values())[: limit or cfg.max_products]
+    if not res.products and not res.error and mislukt and mislukt == len(cats):
+        res.error = (f"Firecrawl gaf op alle {mislukt} categoriepagina's een fout "
+                     "(zie meldingen) — bron of Firecrawl onbereikbaar, geen extractieprobleem")
     if not res.products and not res.error:
         res.error = "Firecrawl leverde HTML maar geen producten — extractie nalopen"
     return res
@@ -491,13 +496,25 @@ def _nav_via_firecrawl(session: requests.Session, cfg: RetailerCfg,
     return cats
 
 
+def _foutdetail(r: requests.Response) -> str:
+    """Firecrawls eigen foutmelding (kort), zodat een 5xx te duiden is."""
+    try:
+        body = r.json()
+        tekst = body.get("error") or body.get("message") or "" if isinstance(body, dict) else ""
+    except ValueError:
+        tekst = r.text or ""
+    tekst = " ".join(str(tekst).split())[:140]
+    return f" — {tekst}" if tekst else ""
+
+
 def _firecrawl_html(session: requests.Session, url: str, res: ScrapeResult,
                     raw: bool = False, actions: list | None = None,
-                    wait_ms: int = 0) -> str | None:
+                    wait_ms: int = 0, proxy: str = "") -> str | None:
     """raw=True haalt de onbewerkte bron op (sitemap-XML) zonder rendering;
     actions (scrollen/wachten) laten lui ladende rasters eerst renderen;
     wait_ms > 0 vervangt de standaard-rendertijd van 5000 ms."""
-    html, _ = _firecrawl_fetch(session, url, res, raw=raw, actions=actions, wait_ms=wait_ms)
+    html, _ = _firecrawl_fetch(session, url, res, raw=raw, actions=actions,
+                               wait_ms=wait_ms, proxy=proxy)
     return html
 
 
@@ -578,8 +595,18 @@ def _firecrawl_fetch(session: requests.Session, url: str, res: ScrapeResult,
     if r.status_code == 401:
         res.error = "Firecrawl-sleutel ongeldig (HTTP 401)"
         return None, 0
+    if r.status_code >= 500 and actions:
+        # KiK W53 (28/29-12): elke pagina gaf ná alle herhalingen HTTP 500
+        # mét scroll-acties. Eén poging zonder acties levert dan in elk geval
+        # een snapshot op (zelfde vangnet als bij een 400 hierboven).
+        melding = "Firecrawl 5xx met acties — zonder acties opnieuw"
+        if melding not in res.notes:
+            res.notes.append(melding)
+        return _firecrawl_fetch(session, url, res, raw=raw, actions=None,
+                                wait_ms=wait_ms, proxy=proxy, _alias_geprobeerd=True)
     if r.status_code >= 400:
-        res.notes.append(f"Firecrawl HTTP {r.status_code} op {url[:60]}")
+        res.notes.append(f"Firecrawl HTTP {r.status_code} op {url[:60]}"
+                         f"{_foutdetail(r)}")
         return None, 0
     try:
         data = r.json()
