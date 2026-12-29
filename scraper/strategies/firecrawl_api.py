@@ -134,7 +134,7 @@ def scrape(cfg: RetailerCfg, http: Http, limit: int | None = None) -> ScrapeResu
     for n, cat_url in enumerate(cats, start=1):
         cat_path = urlsplit(cat_url).path.strip("/").replace("/", " > ")
         html = _firecrawl_html(session, cat_url, res, actions=ACTIES_SCROLL,
-                               wait_ms=cfg.firecrawl_wait_ms)
+                               wait_ms=cfg.firecrawl_wait_ms, proxy=cfg.firecrawl_proxy)
         credits += 1
         if html is None:
             if res.error:      # sleutel ongeldig of credits op: stoppen
@@ -169,7 +169,7 @@ def scrape(cfg: RetailerCfg, http: Http, limit: int | None = None) -> ScrapeResu
                 break
             url = f"{cat_url}{'&' if '?' in cat_url else '?'}page={pagina}"
             html = _firecrawl_html(session, url, res, actions=ACTIES_SCROLL,
-                                   wait_ms=cfg.firecrawl_wait_ms)
+                                   wait_ms=cfg.firecrawl_wait_ms, proxy=cfg.firecrawl_proxy)
             credits += 1
             if html is None:
                 break
@@ -509,11 +509,12 @@ def _foutdetail(r: requests.Response) -> str:
 
 def _firecrawl_html(session: requests.Session, url: str, res: ScrapeResult,
                     raw: bool = False, actions: list | None = None,
-                    wait_ms: int = 0) -> str | None:
+                    wait_ms: int = 0, proxy: str = "") -> str | None:
     """raw=True haalt de onbewerkte bron op (sitemap-XML) zonder rendering;
     actions (scrollen/wachten) laten lui ladende rasters eerst renderen;
     wait_ms > 0 vervangt de standaard-rendertijd van 5000 ms."""
-    html, _ = _firecrawl_fetch(session, url, res, raw=raw, actions=actions, wait_ms=wait_ms)
+    html, _ = _firecrawl_fetch(session, url, res, raw=raw, actions=actions,
+                               wait_ms=wait_ms, proxy=proxy)
     return html
 
 
