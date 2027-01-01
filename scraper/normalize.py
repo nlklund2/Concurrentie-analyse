@@ -6,7 +6,7 @@ from functools import lru_cache
 
 import yaml
 
-from .config import MAPPING_FILE
+from .config import MAPPING_FILE, kern_types
 from .models import Product
 
 _NUM_RE = re.compile(r"(\d{1,4}(?:[.,]\d{3})*(?:[.,]\d{1,2})?|\d+)(?:\s*,\s*-)?")
@@ -102,11 +102,14 @@ def _rules() -> dict:
     raw = yaml.safe_load(MAPPING_FILE.read_text(encoding="utf-8"))
     return {
         "audience": [(r["label"], re.compile(r["match"], re.I)) for r in raw["audience"]],
-        "product_type": [(r["label"], re.compile(r["match"], re.I)) for r in raw["product_type"]],
+        # 'bronnen' beperkt een regel tot die bronnen; leeg = geldt overal
+        "product_type": [(r["label"], re.compile(r["match"], re.I), frozenset(r.get("bronnen") or ()))
+                         for r in raw["product_type"]],
     }
 
 
-def map_category(category_raw: str, title: str = "", url: str = "") -> tuple[str, str]:
+def map_category(category_raw: str, title: str = "", url: str = "",
+                 retailer_id: str = "", breed: bool = False) -> tuple[str, str]:
     """(audience, product_type) volgens de regels in mapping.yml.
 
     Doelgroep: het bronpad weegt zwaarder dan titel/URL (two-pass).
@@ -115,6 +118,10 @@ def map_category(category_raw: str, title: str = "", url: str = "") -> tuple[str
     pad óf titel komen (gevalideerd op o.a. Primark).
     """
     rules = _rules()
+    # Artikelen uit een brede categorie komen nooit in de kern terecht: een
+    # Zeeman-singlet onder dameskleding telde vóór fase 1 ook niet mee als
+    # ondergoed, en zou de lopende reeks nu optillen.
+    niet = kern_types() if breed else frozenset()
     primary = (category_raw or "").lower()
     fallback = f"{title or ''} {url or ''}".lower()
 
@@ -130,7 +137,9 @@ def map_category(category_raw: str, title: str = "", url: str = "") -> tuple[str
                 break
 
     ptype = "overig"
-    for label, rx in rules["product_type"]:
+    for label, rx, bronnen in rules["product_type"]:
+        if label in niet or (bronnen and retailer_id not in bronnen):
+            continue
         if rx.search(primary) or rx.search(fallback):
             ptype = label
             break
@@ -164,7 +173,7 @@ def to_staging_rows(retailer_id: str, products: list[Product]) -> list[dict]:
     for p in products:
         if not p.key or not p.title:
             continue
-        audience, ptype = map_category(p.category_raw, p.title, p.url)
+        audience, ptype = map_category(p.category_raw, p.title, p.url, retailer_id, p.breed)
         row = {
             "retailer_id": retailer_id,
             "product_key": p.key[:200],
@@ -211,6 +220,27 @@ def apply_focus(rows: list[dict], focus_types: list[str]) -> list[dict]:
         return rows
     wanted = set(focus_types)
     return [r for r in rows if r["product_type"] in wanted]
+
+
+def apply_scope(rows: list[dict], cfg) -> list[dict]:
+    """Kern (focus_product_types) plus, als de bron breed meet, de overige mode.
+
+    De kern gaat altijd mee, ongeacht het categoriepad: zo blijft de bestaande
+    reeks van een bron die breder gaat meten ongewijzigd.
+    """
+    if not cfg.focus_product_types or not cfg.breed_categories:
+        return apply_focus(rows, cfg.focus_product_types)
+    kern = set(cfg.focus_product_types)
+    breed = re.compile(cfg.breed_categories, re.I)
+    uit = re.compile(cfg.breed_uitsluiten, re.I) if cfg.breed_uitsluiten else None
+
+    def mee(r: dict) -> bool:
+        if r["product_type"] in kern:
+            return True
+        pad = r.get("category_raw") or ""
+        return bool(breed.search(pad)) and not (uit and uit.search(pad))
+
+    return [r for r in rows if mee(r)]
 
 
 def mapping_coverage(rows: list[dict]) -> float:

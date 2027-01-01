@@ -93,6 +93,9 @@ class FakeDb:
         return [{"retailer_id": "terstal", "product_key": "a1", "event": "price_down",
                  "price": 1.00, "was_price": None, "prev_price": 3.99}]
 
+    def breed_keys(self, kern):
+        return set()
+
     def products_by_keys(self, rid, keys):
         return {"a1": {"title": "rib slip naadloos"}}
 

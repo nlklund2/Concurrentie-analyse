@@ -48,6 +48,9 @@ class FakeDb:
     def events(self, week, kinds):
         return []
 
+    def breed_keys(self, kern):
+        return set()
+
     def products_by_keys(self, rid, keys):
         return {}
 

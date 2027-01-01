@@ -185,10 +185,15 @@
   <div class="filterstrip">
    <div class="card">
     <div class="filters">
+      <label>Assortiment <select id="scopeSel">
+        <option value="kern" selected>ondergoedmode</option>
+        <option value="breed">overige mode</option>
+      </select></label>
       <label>Doelgroep <select id="audSel"><option value="">alle</option></select></label>
       <label>Producttype <select id="typeSel"><option value="">alle</option></select></label>
       <div class="chips" id="retailerChips"></div>
     </div>
+    <p class="sub" id="scopeHint" hidden></p>
     <p class="sub prijsbasis">Alle bedragen in dit dashboard zijn <b>voor-prijzen</b> — de prijs
       die de klant nu betaalt. De van-prijs (doorstreept) telt alleen mee in sale-druk en
       kortingsdiepte, en staat apart in de artikel-explorer.</p>
@@ -328,9 +333,25 @@ function isoWeekLabel(d) {
   return `W${String(wk).padStart(2,"0")}`;
 }
 
+// Kern = de ondergoedmodereeks die sinds W32 loopt; al het andere is het brede
+// assortiment (fase 1, 01-2027). Nooit samen in één cijfer: een bron die breder
+// gaat meten zou dan ogen als een winkel die zijn aanbod verviervoudigt.
+// Houd gelijk aan focus_product_types en meetbreuk in scraper/retailers.yml
+// (tests/test_breed.py bewaakt dat).
+const KERN = ["ondergoed", "nachtmode", "sokken & panty's"];
+const MEETBREUK = { terstal: "2027-01-11" };
+const inKern = type => KERN.includes(type);
+const inScope = type => inKern(type) === (state.scope === "kern");
+// Mag deze bron in `week` met de week ervoor vergeleken worden?
+const overBreuk = (rid, week, vorige) => state.scope === "kern" && !!MEETBREUK[rid]
+  && vorige < MEETBREUK[rid] && MEETBREUK[rid] <= week;
+const KERN_LIJST = "(" + KERN.map(k => `"${k}"`).join(",") + ")";
+const metScope = q => state.scope === "kern" ? q.in("product_type", KERN)
+  : q.not("product_type", "in", KERN_LIJST);
+
 let sb = null, charts = {};
 const state = { weeks:[], week:null, range:26, retailers:{}, selected:[],
-                stats:[], totals:[], aud:"", type:"", deep:{} };
+                alleStats:[], stats:[], aud:"", type:"", scope:"kern", deep:{} };
 /* Deep links uit de weekmail: ?week=JJJJ-MM-DD&sectie=prijsindex&bron=kik&perstuk=1
    (&aud=…&type=…). De sectie wordt na het laden in beeld gescrold. */
 const SECTIES = { weekmail:"weekmail", signalen:"signalen", prijsindex:"prijsindex",
@@ -338,7 +359,7 @@ const SECTIES = { weekmail:"weekmail", signalen:"signalen", prijsindex:"prijsind
                   movers:"movers", instroom:"instroom", explorer:"explorer", health:"health" };
 (function leesDeepLink() {
   const q = new URLSearchParams(location.search);
-  ["week", "sectie", "bron", "perstuk", "aud", "type"].forEach(k => { if (q.get(k)) state.deep[k] = q.get(k); });
+  ["week", "sectie", "bron", "perstuk", "aud", "type", "scope"].forEach(k => { if (q.get(k)) state.deep[k] = q.get(k); });
 })();
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -449,10 +470,38 @@ async function loadData() {
   }
   state.week = state.weeks.includes(state.deep.week) ? state.deep.week : state.weeks[0];
   const start = state.weeks[Math.min(state.weeks.length, 52) - 1];
-  [state.stats, state.totals] = await Promise.all([
-    fetchAll(() => sb.from("weekly_stats").select("*").gte("week", start)),
-    fetchAll(() => sb.from("v_retailer_week_totals").select("*").gte("week", start)),
-  ]);
+  // vaste volgorde: zonder 'order' kunnen pagina's van 1000 rijen overlappen
+  state.alleStats = await fetchAll(() => sb.from("weekly_stats").select("*").gte("week", start)
+    .order("week").order("retailer_id").order("audience").order("product_type"));
+  if (state.deep.scope === "breed") state.scope = "breed";
+  pasScopeToe();
+}
+
+function pasScopeToe() {
+  state.stats = state.alleStats.filter(s => inScope(s.product_type));
+}
+
+// Doelgroep- en producttypelijst volgen het gekozen assortiment.
+function vulGroepfilters() {
+  const vul = (id, veld, sleutel) => {
+    const opties = [...new Set(state.stats.map(s => s[veld]))].sort();
+    if (!opties.includes(state[sleutel])) state[sleutel] = "";
+    const sel = document.getElementById(id);
+    sel.innerHTML = `<option value="">alle</option>` + opties.map(o => `<option>${esc(o)}</option>`).join("");
+    sel.value = state[sleutel];
+  };
+  vul("audSel", "audience", "aud");
+  vul("typeSel", "product_type", "type");
+  const hint = document.getElementById("scopeHint");
+  const breuk = Object.entries(MEETBREUK).filter(([, d]) => state.weeks[0] >= d)
+    .map(([rid, d]) => `${naam(rid)} wordt sinds ${isoWeekLabel(d)} vollediger gemeten: eerdere weken `
+      + `liggen lager door de meetwijze, niet door de winkel.`);
+  const bronnen = [...new Set(state.stats.map(s => s.retailer_id))].map(naam).join(", ");
+  hint.textContent = state.scope === "breed"
+    ? (bronnen ? `Overige mode wordt gemeten bij ${bronnen}; andere bronnen blijven hier leeg.`
+               : "Nog geen metingen van de overige mode; die volgen na de eerste brede weekrun.")
+    : breuk.join(" ");
+  hint.hidden = !hint.textContent;
 }
 
 function buildFilters() {
@@ -469,17 +518,16 @@ function buildFilters() {
   document.getElementById("perStuk").onchange = render;
   document.getElementById("idxPerStuk").onchange = render;
 
-  const auds = [...new Set(state.stats.map(s => s.audience))].sort();
-  const types = [...new Set(state.stats.map(s => s.product_type))].sort();
+  state.aud = state.deep.aud || ""; state.type = state.deep.type || "";
+  vulGroepfilters();
   const audSel = document.getElementById("audSel"), typeSel = document.getElementById("typeSel");
-  audSel.innerHTML += auds.map(a => `<option>${a}</option>`).join("");
-  typeSel.innerHTML += types.map(t => `<option>${t}</option>`).join("");
-  if (auds.includes(state.deep.aud)) { state.aud = state.deep.aud; audSel.value = state.aud; }
-  if (types.includes(state.deep.type)) { state.type = state.deep.type; typeSel.value = state.type; }
+  const scopeSel = document.getElementById("scopeSel");
+  scopeSel.value = state.scope;
+  scopeSel.onchange = () => { state.scope = scopeSel.value; pasScopeToe(); vulGroepfilters(); render(); };
   audSel.onchange = () => { state.aud = audSel.value; render(); };
   typeSel.onchange = () => { state.type = typeSel.value; render(); };
 
-  const withData = new Set(state.totals.map(t => t.retailer_id));
+  const withData = new Set(state.alleStats.map(s => s.retailer_id));
   const ids = Object.keys(state.retailers).filter(r => withData.has(r))
     .sort((a, b) => (SLOTS[a] || 99) - (SLOTS[b] || 99));
   state.selected = ids.filter(r => SLOTS[r]).slice(0, 8);
@@ -615,8 +663,9 @@ function renderTiles() {
     + `week ervoor, het aandeel afgeprijsd en het vernieuwingstempo.`;
   document.getElementById("tiles").innerHTML = state.selected.map(rid => {
     const c = cur[rid] && cur[rid].active_count ? cur[rid] : null;
-    const p = prev[rid] && prev[rid].active_count ? prev[rid] : null;
-    let d = "–";
+    const breuk = prevWeek && overBreuk(rid, state.week, prevWeek);
+    const p = !breuk && prev[rid] && prev[rid].active_count ? prev[rid] : null;
+    let d = breuk ? "meetbreuk: niet vergelijkbaar" : "–";
     if (c && p && p.active_count) {
       const dd = (c.active_count - p.active_count) / p.active_count;
       d = `${dd >= 0 ? "+" : ""}${(dd * 100).toFixed(1)}% t.o.v. vorige week`;
@@ -638,13 +687,13 @@ function renderSignalen() {
     box.innerHTML = `<div class="hint">Eerste meetweek — signalen verschijnen zodra er een vergelijkingsweek is.</div>`;
     return;
   }
-  const inScope = s => state.selected.includes(s.retailer_id)
+  const inFilter = s => state.selected.includes(s.retailer_id)
     && (!state.aud || s.audience === state.aud)
     && (!state.type || s.product_type === state.type);
   const key = s => `${s.retailer_id}|${s.audience}|${s.product_type}`;
   const cur = new Map(), prv = new Map();
   state.stats.forEach(s => {
-    if (!inScope(s)) return;
+    if (!inFilter(s) || overBreuk(s.retailer_id, state.week, prevWeek)) return;
     if (s.week === state.week) cur.set(key(s), s);
     else if (s.week === prevWeek) prv.set(key(s), s);
   });
@@ -839,7 +888,7 @@ async function renderExplorer() {
   let b = sb.from("weekly_articles").select("*", { count: "exact" })
     .eq("week", state.week).in("retailer_id", state.selected);
   if (state.aud)  b = b.eq("audience", state.aud);
-  if (state.type) b = b.eq("product_type", state.type);
+  b = state.type ? b.eq("product_type", state.type) : metScope(b);
   if (q) b = b.ilike("title", `%${q}%`);
   const { data, error, count } = await b.order("retailer_id").order("title").limit(300);
   if (error) { box.innerHTML = `<div class="hint">Laden mislukt: ${esc(error.message)}</div>`; return; }
@@ -966,27 +1015,45 @@ async function vulHistorie(cel, rid, key) {
       dat het artikel die week was afgeprijsd. Een stippellijn is een week zonder waarneming.</div>`;
 }
 
+// Artikelgegevens bij mutaties, per bron in stukken van 100 sleutels.
+async function haalArtikelen(evs, doel) {
+  await Promise.all([...new Set(evs.map(e => e.retailer_id))].map(async rid => {
+    const keys = evs.filter(e => e.retailer_id === rid).map(e => e.product_key);
+    for (let i = 0; i < keys.length; i += 100) {
+      const { data: prods } = await sb.from("products")
+        .select("product_key,title,url,audience,product_type,current_price")
+        .eq("retailer_id", rid).in("product_key", keys.slice(i, i + 100));
+      (prods || []).forEach(p => doel[`${rid}|${p.product_key}`] = p);
+    }
+  }));
+}
+
 async function renderMovers() {
   const box = document.getElementById("movers");
   box.innerHTML = `<div class="hint">Laden…</div>`;
-  const { data, error } = await sb.from("price_events")
-    .select("retailer_id,product_key,price,prev_price")
-    .eq("week", state.week).eq("event", "price_down").limit(1000);
-  if (error) { box.innerHTML = `<div class="hint">${error.message}</div>`; return; }
+  let data;
+  try {
+    data = await fetchAll(() => sb.from("price_events")
+      .select("retailer_id,product_key,price,prev_price")
+      .eq("week", state.week).eq("event", "price_down").order("id"));
+  } catch (e) { box.innerHTML = `<div class="hint">${esc(e.message)}</div>`; return; }
   let evs = (data || []).filter(e => e.prev_price && e.price &&
     state.selected.includes(e.retailer_id));
   evs.forEach(e => e.d = (Number(e.price) - Number(e.prev_price)) / Number(e.prev_price));
   evs.sort((a, b) => a.d - b.d);
-  evs = evs.slice(0, 20);
+  // Mutaties dragen zelf geen groep: artikelgegevens erbij, van grote naar
+  // kleine verlaging, tot er twintig binnen het gekozen assortiment zijn.
+  const titles = {}, gekozen = [];
+  for (let i = 0; i < evs.length && gekozen.length < 20; i += 100) {
+    const blok = evs.slice(i, i + 100);
+    await haalArtikelen(blok, titles);
+    gekozen.push(...blok.filter(e => {
+      const p = titles[e.retailer_id + "|" + e.product_key];
+      return p && inScope(p.product_type);
+    }));
+  }
+  evs = gekozen.slice(0, 20);
   if (!evs.length) { box.innerHTML = `<div class="hint">Geen prijsverlagingen in deze week.</div>`; return; }
-  const titles = {};
-  await Promise.all([...new Set(evs.map(e => e.retailer_id))].map(async rid => {
-    const keys = evs.filter(e => e.retailer_id === rid).map(e => e.product_key);
-    const { data: prods } = await sb.from("products")
-      .select("product_key,title,url,audience,product_type")
-      .eq("retailer_id", rid).in("product_key", keys);
-    (prods || []).forEach(p => titles[rid + "|" + p.product_key] = p);
-  }));
   box.innerHTML = `<table><tr><th>Bron</th><th>Artikel</th><th>Groep</th>
     <th class="num">Van</th><th class="num">Naar</th><th class="num">Verschil</th></tr>` +
     evs.map(e => {
@@ -1006,28 +1073,32 @@ async function renderInstroom() {
   const telling = document.getElementById("instroomTelling");
   box.innerHTML = `<div class="hint">Laden…</div>`;
   telling.textContent = "";
-  const { data, error } = await sb.from("price_events")
-    .select("retailer_id,product_key,price")
-    .eq("week", state.week).eq("event", "new").limit(1000);
-  if (error) { box.innerHTML = `<div class="hint">${esc(error.message)}</div>`; return; }
-  const evs = (data || []).filter(e => state.selected.includes(e.retailer_id));
+  // Instroom zegt alleen iets naast een vorige meting van dezelfde soort: in de
+  // eerste brede week (of een breukweek) is alles 'nieuw'. Die bronnen slaan we
+  // over, met melding — dat scheelt ook duizenden onnodige rijen.
+  const prevWeek = state.weeks[state.weeks.indexOf(state.week) + 1];
+  const hadVorige = new Set(state.stats.filter(s => s.week === prevWeek).map(s => s.retailer_id));
+  const heeftNu = new Set(state.stats.filter(s => s.week === state.week).map(s => s.retailer_id));
+  const startstand = state.selected.filter(r => heeftNu.has(r) && prevWeek
+    && (!hadVorige.has(r) || overBreuk(r, state.week, prevWeek)));
+  const bronnen = state.selected.filter(r => heeftNu.has(r) && !startstand.includes(r));
+  const startTekst = startstand.length
+    ? `${startstand.map(naam).join(", ")}: eerste meting in deze vorm, instroom volgt volgende week.` : "";
+  let evs = [];
+  try {
+    if (bronnen.length) evs = await fetchAll(() => sb.from("price_events")
+      .select("retailer_id,product_key,price")
+      .eq("week", state.week).eq("event", "new").in("retailer_id", bronnen).order("id"));
+  } catch (e) { box.innerHTML = `<div class="hint">${esc(e.message)}</div>`; return; }
   if (!evs.length) {
-    box.innerHTML = `<div class="hint">Geen nieuwe artikelen geregistreerd in deze week.</div>`;
+    box.innerHTML = `<div class="hint">${esc(startTekst || "Geen nieuwe artikelen geregistreerd in deze week.")}</div>`;
     return;
   }
-  // artikelgegevens per bron ophalen, in stukken van 100 sleutels (Primark kan 150+ nieuw hebben)
   const info = {};
-  await Promise.all([...new Set(evs.map(e => e.retailer_id))].map(async rid => {
-    const keys = evs.filter(e => e.retailer_id === rid).map(e => e.product_key);
-    for (let i = 0; i < keys.length; i += 100) {
-      const { data: prods } = await sb.from("products")
-        .select("product_key,title,url,audience,product_type,current_price")
-        .eq("retailer_id", rid).in("product_key", keys.slice(i, i + 100));
-      (prods || []).forEach(p => info[`${rid}|${p.product_key}`] = p);
-    }
-  }));
+  await haalArtikelen(evs, info);
   const verrijkt = evs.map(e => ({ ...e, p: info[`${e.retailer_id}|${e.product_key}`] }))
-    .filter(e => e.p && (!state.aud || e.p.audience === state.aud)
+    .filter(e => e.p && inScope(e.p.product_type)
+                     && (!state.aud || e.p.audience === state.aud)
                      && (!state.type || e.p.product_type === state.type));
   if (!verrijkt.length) {
     box.innerHTML = `<div class="hint">Geen nieuwe artikelen binnen deze filters.</div>`;
@@ -1040,7 +1111,7 @@ async function renderInstroom() {
   });
   const volgorde = [...perBron.keys()].sort((a, b) => (SLOTS[a] || 99) - (SLOTS[b] || 99));
   telling.textContent = `${verrijkt.length.toLocaleString("nl-NL")} nieuw binnen de filters — ` +
-    volgorde.map(r => `${naam(r)} ${perBron.get(r).length}`).join(" · ");
+    volgorde.map(r => `${naam(r)} ${perBron.get(r).length}`).join(" · ") + (startTekst ? ` — ${startTekst}` : "");
   box.innerHTML = volgorde.map(rid => perBron.get(rid)
     .sort((a, b) => String(a.p.title).localeCompare(String(b.p.title), "nl"))
     .slice(0, 4).map(e => {

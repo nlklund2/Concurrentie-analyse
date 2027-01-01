@@ -17,8 +17,9 @@ from datetime import date, datetime, timedelta, timezone, tzinfo
 from pathlib import Path
 
 from . import signals as S
-from .config import env, focus_product_types
+from .config import env, focus_product_types, kern_types, meetbreuken
 from .db import Db, DbError
+from .kern import KernDb
 from .report import REPORTS_DIR, send_email
 
 DASHBOARD_URL = (env("DASHBOARD_URL") or "https://concurrentiemonitor-terstal.netlify.app").rstrip("/")
@@ -56,6 +57,7 @@ def dash(sectie: str, week: date, **extra) -> str:
 
 # --- model ---------------------------------------------------------------
 def build_model(week: date, db) -> dict:
+    db = KernDb(db, week, kern_types(), meetbreuken())
     retailers = db.retailers()
     names = {rid: r.get("name", rid) for rid, r in retailers.items()}
     alle_weken = sorted(w for w in db.weeks() if w <= week)
@@ -169,6 +171,9 @@ def _spiegel(week, weeks, stats, totals, sigs, db, names) -> dict:
     tot = totals.get(week, {}).get(EIGEN) or {}
     prev = totals.get(weeks[-2], {}).get(EIGEN) if len(weeks) >= 2 else None
     regels: list[str] = []
+    if EIGEN in db.breuk_deze_week():
+        regels.append("Meetbreuk: vanaf deze week meten we de eigen ondermode vollediger. De stand "
+                      f"({tot.get('active_count') or '–'} artikelen) is niet vergelijkbaar met eerdere weken.")
     n = tot.get("active_count")
     if n and prev:
         i, u = int(tot.get("new_count") or 0), int(tot.get("gone_count") or 0)

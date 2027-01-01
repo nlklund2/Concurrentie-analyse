@@ -13,7 +13,7 @@ from .. import discover
 from ..config import RetailerCfg
 from ..fetch import Fetcher
 from ..http import BlockedError, Http
-from ..jsonscan import flight_meta, products_from_html, zonder_slugdubbelen
+from ..jsonscan import lijst_teller, products_from_html, zonder_slugdubbelen
 from ..models import Product, ScrapeResult
 
 PAGINATION_PATTERNS = ("?page={n}", "?p={n}", "?pagina={n}")
@@ -80,20 +80,24 @@ def _crawl(cfg: RetailerCfg, fetch: Fetcher, res: ScrapeResult, cats: list[str],
         urlsplit(u).path for u in cats[:10]))
 
     seen: dict[str, Product] = {}
-    for cat_url in cats:
+    breed = set(cfg.seeds_breed)
+    for cat_url in cats + [u for u in cfg.seeds_breed if u not in cats]:
+        # Brede categorieën voegen alleen nieuwe artikelen toe; wat de
+        # kerncategorieën al vonden houdt zijn eigen pad (en dus zijn groep).
+        vast = frozenset(seen) if cat_url in breed else frozenset()
         cat_path = urlsplit(cat_url).path.strip("/").replace("/", " > ")
         first = fetch.html(cat_url)
         if first is None:
             continue
         page_products = products_from_html(first, cat_url)
-        _absorb(seen, page_products, cat_path)
+        _absorb(seen, page_products, cat_path, vast, cat_url in breed)
         if not page_products:
             continue
         # De eigen teller van de bron (Next.js-flight: total/totalPages).
         # Daarmee weten we vooraf hoeveel pagina's er zijn én achteraf of de
         # oogst compleet was — zonder die teller is 'geen nieuwe sleutels
         # meer' het enige stopsignaal.
-        teller = flight_meta(first)
+        teller = lijst_teller(first)
         bekend_pages = teller.get("totalPages") or 0
         cat_keys = {p.key for p in page_products}
 
@@ -105,7 +109,7 @@ def _crawl(cfg: RetailerCfg, fetch: Fetcher, res: ScrapeResult, cats: list[str],
         # proef 04-09: 1.230 van 1.265 vermeldingen).
         pattern = None
         if bekend_pages != 1:
-            for pat in PAGINATION_PATTERNS:
+            for pat in ((cfg.page_pattern,) if cfg.page_pattern else PAGINATION_PATTERNS):
                 candidate = cat_url + pat.format(n=2)
                 resp = fetch.html(candidate)
                 if resp is None:
@@ -114,7 +118,7 @@ def _crawl(cfg: RetailerCfg, fetch: Fetcher, res: ScrapeResult, cats: list[str],
                 nieuw = {p.key for p in prods2} - (cat_keys if bekend_pages else set(seen))
                 if prods2 and nieuw:
                     pattern = pat
-                    _absorb(seen, prods2, cat_path)
+                    _absorb(seen, prods2, cat_path, vast, cat_url in breed)
                     cat_keys.update(p.key for p in prods2)
                     break
         if pattern:
@@ -126,7 +130,7 @@ def _crawl(cfg: RetailerCfg, fetch: Fetcher, res: ScrapeResult, cats: list[str],
                     break
                 prods_n = products_from_html(resp, cat_url)
                 new_keys = {p.key for p in prods_n} - (cat_keys if bekend_pages else set(seen))
-                _absorb(seen, prods_n, cat_path)
+                _absorb(seen, prods_n, cat_path, vast, cat_url in breed)
                 cat_keys.update(p.key for p in prods_n)
                 if not new_keys:
                     break
@@ -148,8 +152,12 @@ def _crawl(cfg: RetailerCfg, fetch: Fetcher, res: ScrapeResult, cats: list[str],
     res.products = zonder_slugdubbelen(list(seen.values()))[: limit or cfg.max_products]
 
 
-def _absorb(seen: dict[str, Product], products: list[Product], cat_path: str) -> None:
+def _absorb(seen: dict[str, Product], products: list[Product], cat_path: str,
+            vast: frozenset[str] = frozenset(), breed: bool = False) -> None:
     for p in products:
+        if p.key in vast:
+            continue
+        p.breed = breed
         # Het crawlpad draagt de doelgroep ("dames > lingerie"), de bron-categorie
         # vaak alleen het producttype ("Pyjama's"). Allebei bewaren, niet het een
         # door het ander laten verdringen — anders blijft de doelgroep 'onbekend'.

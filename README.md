@@ -19,7 +19,8 @@ kritische vragen aan de business en het maandagritueel. Dit README is de technis
 De geplande **folder-add-on** (weekfolders archiveren en uitlezen tot een retailkalender)
 staat als reviewbaar voorstel in [docs/foldermonitor-plan.md](docs/foldermonitor-plan.md).
 
-Kosten: **€0/maand** (GitHub Actions + Supabase free tier + Netlify free tier).
+Kosten: GitHub Actions en Netlify draaien gratis; Supabase draait op het Pro-plan van de
+organisatie; Firecrawl verbruikt na fase 1 naar schatting ±140 credits per week (±600 per maand).
 
 ## Hoe het werkt
 
@@ -152,7 +153,9 @@ voor de weekmail `RESEND_API_KEY`, `REPORT_EMAIL_TO`, `REPORT_EMAIL_FROM`, optio
 |---|---|
 | Bron toevoegen | Blok in `scraper/retailers.yml` + "Validatie bronnen" draaien |
 | Bron uit de grafiekset | `enabled: false`; historie blijft bewaard |
-| Focus verbreden (bv. badmode of alles) | `focus_categories` / `focus_product_types` in de defaults van `retailers.yml` (leeg = volledig assortiment) |
+| Bron breder meten (overige mode) | `breed_categories` (regex op het categoriepad) en evt. `seeds_breed` bij de bron in `retailers.yml`. De kern (`focus_product_types`) blijft apart staan in rapport, weekmail en dashboard; laat die lijst dus staan |
+| Meetwijze van een bron verandert | `meetbreuk` (maandag van de eerste week) in `retailers.yml` én `MEETBREUK` in `dashboard/index.html` |
+| Bron in een andere parallelle job | `run_group` in `retailers.yml`; alles wat Firecrawl kan gebruiken blijft samen in `firecrawl` |
 | Artikellijst exporteren (artnr t/m URL) | Supabase → Table Editor of SQL-editor → view `v_artikelen_week` → Export CSV |
 | Verrijking kleur/maten afstellen | `enrich` / `enrich_limit` in `retailers.yml` (per bron of in de defaults) |
 | Geblokkeerde/client-side bron | `strategy: render` in `retailers.yml` — headless browser (Playwright) met cookiemuur-acceptatie en API-interceptie; zwaarder, dus eigen krappere caps per bron |

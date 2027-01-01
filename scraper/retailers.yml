@@ -12,8 +12,9 @@
 #
 # FOCUS: focus_categories beperkt de crawl tot ondergoed-achtige
 # categorieën (scheelt ~80-90% requests); focus_product_types houdt na
-# de mapping alleen bodywear over. Verbreden naar het hele assortiment =
-# beide regels leegmaken. Badmode meenemen = 'badmode' aan de lijst
+# de mapping alleen bodywear over: de KERN, waarop rapport, weekmail en
+# dashboard rekenen. Een bron die ook de overige mode meet krijgt
+# breed_categories (en evt. seeds_breed); de kern blijft dan apart staan. Badmode meenemen = 'badmode' aan de lijst
 # toevoegen en '|badmode|bikini|zwem' aan de regex plakken.
 #
 # Validatiestatus: draai de workflow "Validatie bronnen" (GitHub > Actions)
@@ -30,6 +31,9 @@ defaults:
   sitemap_page_cap: 2500
   min_products_expected: 25
   respect_robots: true
+  # Parallelle weekrun: elke run_group is één job. Alles wat Firecrawl kan
+  # gebruiken zit samen in 'firecrawl' (limiet per minuut); de rest in 'direct'.
+  run_group: direct
   # Verrijking: artikelen zonder kleur én maten worden via hun productpagina
   # aangevuld, nieuwe artikelen eerst. Cap houdt de run kort (±2 min per bron).
   enrich: true
@@ -44,6 +48,84 @@ retailers:
     base: https://www.terstal.nl
     segment: referentie
     color_slot: 1
+    # BREED sinds fase 1 (01-2027): heel de mode, via lijstpagina's. Eén
+    # pagina draagt 47 artikelen mét van-/voor-prijs, kleur en voorraad
+    # (jsonscan.products_from_hyva_cards); de oude route haalde per artikel een
+    # productpagina op. Sleutels zijn gelijk gebleven (artikelnummer-kleur).
+    # Subcategorieën eerst: hun pad geeft het producttype als de titel dat
+    # niet doet ("funny socks"), de hoofdcategorieën maken de oogst compleet.
+    strategy: listing
+    page_pattern: "?p={n}"
+    seeds:
+      - https://www.terstal.nl/dames/lingerie-ondermode
+      - https://www.terstal.nl/dames/nachtmode
+      - https://www.terstal.nl/dames/beenmode/sokken
+      - https://www.terstal.nl/dames/beenmode/panty-s
+      - https://www.terstal.nl/dames/beenmode
+      - https://www.terstal.nl/dames/blazers-gilets
+      - https://www.terstal.nl/dames/blouses-tunieken
+      - https://www.terstal.nl/dames/broeken
+      - https://www.terstal.nl/dames/dames-accessoires
+      - https://www.terstal.nl/dames/jassen
+      - https://www.terstal.nl/dames/jeans
+      - https://www.terstal.nl/dames/jurken-rokken
+      - https://www.terstal.nl/dames/co-ords
+      - https://www.terstal.nl/dames/sportkleding
+      - https://www.terstal.nl/dames/tops-t-shirts
+      - https://www.terstal.nl/dames/truien-vesten
+      - https://www.terstal.nl/heren/ondermode
+      - https://www.terstal.nl/heren/nachtmode
+      - https://www.terstal.nl/heren/beenmode/sokken
+      - https://www.terstal.nl/heren/beenmode
+      - https://www.terstal.nl/heren/accessoires
+      - https://www.terstal.nl/heren/broeken-jeans
+      - https://www.terstal.nl/heren/jassen
+      - https://www.terstal.nl/heren/overhemden
+      - https://www.terstal.nl/heren/sportkleding
+      - https://www.terstal.nl/heren/t-shirts-polo-s
+      - https://www.terstal.nl/heren/truien-vesten
+      - https://www.terstal.nl/kinderkleding/meisjeskleding/ondermode
+      - https://www.terstal.nl/kinderkleding/meisjeskleding/nachtmode
+      - https://www.terstal.nl/kinderkleding/meisjeskleding/onesies
+      - https://www.terstal.nl/kinderkleding/meisjeskleding/beenmode
+      - https://www.terstal.nl/kinderkleding/meisjeskleding/jassen
+      - https://www.terstal.nl/kinderkleding/meisjeskleding/jeans-broeken
+      - https://www.terstal.nl/kinderkleding/meisjeskleding/sportkleding
+      - https://www.terstal.nl/kinderkleding/meisjeskleding/truien-vesten
+      - https://www.terstal.nl/kinderkleding/meisjeskleding/accessoires
+      - https://www.terstal.nl/kinderkleding/meisjeskleding/blouses-tunieken
+      - https://www.terstal.nl/kinderkleding/meisjeskleding/gilets
+      - https://www.terstal.nl/kinderkleding/meisjeskleding/jurken-rokken
+      - https://www.terstal.nl/kinderkleding/meisjeskleding/sets
+      - https://www.terstal.nl/kinderkleding/meisjeskleding/tops-t-shirts
+      - https://www.terstal.nl/kinderkleding/jongenskleding/ondermode
+      - https://www.terstal.nl/kinderkleding/jongenskleding/nachtmode
+      - https://www.terstal.nl/kinderkleding/jongenskleding/onesies
+      - https://www.terstal.nl/kinderkleding/jongenskleding/beenmode
+      - https://www.terstal.nl/kinderkleding/jongenskleding/jassen
+      - https://www.terstal.nl/kinderkleding/jongenskleding/jeans-broeken
+      - https://www.terstal.nl/kinderkleding/jongenskleding/sportkleding
+      - https://www.terstal.nl/kinderkleding/jongenskleding/truien-vesten
+      - https://www.terstal.nl/kinderkleding/jongenskleding/jongens-accessoires
+      - https://www.terstal.nl/kinderkleding/jongenskleding/bermuda-s
+      - https://www.terstal.nl/kinderkleding/jongenskleding/blouses
+      - https://www.terstal.nl/kinderkleding/jongenskleding/t-shirts-polo-s
+      - https://www.terstal.nl/baby/slaapzakken
+      # de hoofdcategorieën: volledige oogst, ook wat in geen subcategorie hangt
+      - https://www.terstal.nl/dames
+      - https://www.terstal.nl/heren
+      - https://www.terstal.nl/kinderkleding/meisjeskleding
+      - https://www.terstal.nl/kinderkleding/jongenskleding
+      - https://www.terstal.nl/baby
+    max_categories: 80
+    enrich: false                   # kleur en van-prijs staan op de lijstkaart
+    breed_categories: "."           # alles wat terStal voert is mode
+    min_products_expected: 1200     # 01-01-2027: 2.449
+    min_kern_expected: 300          # 01-01-2027: 666
+    # De ondermode groeit hier door betere dekking (421 → ±665), niet door de
+    # winkel: de oude route zag ruim een derde niet. Eerste week met de nieuwe
+    # meetwijze — houd gelijk aan MEETBREUK in dashboard/index.html.
+    meetbreuk: "2027-01-11"
     notes: >-
       Eigen winkel — referentielijn voor alle indexcijfers.
       DIAGNOSE 09-08: prijsdekking blijft 43%. Op een prijsloze productpagina
@@ -59,6 +141,7 @@ retailers:
   # ---- kern: het gevraagde concurrentieveld ondergoedmode ----
   zeeman:
     name: Zeeman
+    run_group: firecrawl            # betaalde route: nooit parallel aan elkaar
     base: https://www.zeeman.com/nl-nl
     segment: kern
     color_slot: 2
@@ -87,18 +170,34 @@ retailers:
       - https://www.zeeman.com/nl-nl/baby/babykleding/rompertjes
       - https://www.zeeman.com/nl-nl/baby/babykleding/sokken-maillots
       - https://www.zeeman.com/nl-nl/baby/babykleding/pyjamas
-    max_pages_per_category: 12      # grootste categorie telt 10 pagina's van 30
-    min_products_expected: 600      # 04-09: 1.202; daaronder is de bron gewijzigd
+    # Breed sinds fase 1 (01-2027): overige mode, ná de kern gecrawld. Artikelen
+    # die de kern al vond houden hun eigen groep. Bewust géén meisjes-/
+    # jongenskleding: die vallen volledig onder kinderkleding.
+    seeds_breed:
+      - https://www.zeeman.com/nl-nl/dames/dameskleding
+      - https://www.zeeman.com/nl-nl/dames/accessoires
+      - https://www.zeeman.com/nl-nl/dames/sportkleding
+      - https://www.zeeman.com/nl-nl/heren/herenkleding
+      - https://www.zeeman.com/nl-nl/heren/accessoires
+      - https://www.zeeman.com/nl-nl/heren/sportkleding
+      - https://www.zeeman.com/nl-nl/kind/kinderkleding
+      - https://www.zeeman.com/nl-nl/kind/accessoires
+      - https://www.zeeman.com/nl-nl/kind/sportkleding
+      - https://www.zeeman.com/nl-nl/baby/babykleding
+    breed_categories: "."
+    max_pages_per_category: 25      # grootste categorie telt 16 pagina's van 30
+    min_products_expected: 1100     # 01-01-2027: 2.172; daaronder is de bron gewijzigd
+    min_kern_expected: 600          # 04-09: 1.202; de oude drempel, nu voor de kern
     enrich: false                   # kleur zit in de naam, maten in de payload
     # Toegangsladder (scraper/fetch.py) sinds 14-09: W38 begon met HTTP 403 op
     # de eerste seed, terwijl W37 (07-09) nog gewoon binnenkwam. De crawl
     # start op de goedkoopste trede en klimt pas bij een weigering; de trede
     # die het werk deed staat in het weekrapport ('listing+chrome' e.d.).
-    # Firecrawl is de laatste trede en betaald: cap op 60 pagina's (±49 nodig
-    # voor 14 seeds), dus hooguit ±60 credits in een week waarin niets anders
-    # meer werkt.
+    # Firecrawl is de laatste trede en betaald: cap op 130 pagina's (±100 nodig
+    # voor kern plus breed), dus hooguit ±130 credits in een week waarin niets
+    # anders meer werkt.
     fetch_ladder: [http, chrome, browser, firecrawl]
-    firecrawl_page_cap: 60
+    firecrawl_page_cap: 130
     firecrawl_proxy: enhanced       # 14-09: alleen een residentieel IP komt nog binnen
     notes: >-
       Maatstaf waardetextiel; sterk in basics-ondergoed en sokken. Vaste
@@ -117,6 +216,7 @@ retailers:
       docs/validaties/2026-09-14-zeeman-toegangsladder.md.
   wibra:
     name: Wibra
+    run_group: firecrawl            # betaalde route: nooit parallel aan elkaar
     base: https://www.wibra.nl
     segment: kern
     color_slot: 3
@@ -129,6 +229,13 @@ retailers:
     firecrawl_mode: wp_store
     enrich: false
     max_categories: 20
+    # Breed sinds fase 1 (01-2027): de catalogus kwam altijd al compleet binnen,
+    # dus dit kost niets extra. Alleen de kledingtak — wonen, huishoud en
+    # verzorging zijn voor terStal geen concurrentie.
+    breed_categories: "\\bkleding\\b"
+    breed_uitsluiten: "huishoud|keuken|schoonmaken|haarverzorging|speelgoed"
+    min_products_expected: 100      # 01-01-2027: ±260
+    min_kern_expected: 50           # 01-01-2027: 115
     notes: >-
       Zelfde klant, zelfde prijspunten; ondergoed/nachtmode kerncategorie.
       GEVALIDEERD 07-08: blokkeert ook een echte headless browser al bij het
@@ -192,6 +299,7 @@ retailers:
       verkoopprijs tellen.
   hema:
     name: HEMA
+    run_group: firecrawl            # betaalde route: nooit parallel aan elkaar
     base: https://www.hema.nl
     segment: kern
     color_slot: 6
@@ -274,6 +382,7 @@ retailers:
       te zetten als vervanger zolang Wibra/KiK geblokkeerd zijn.
   kik:
     name: KiK
+    run_group: firecrawl            # betaalde route: nooit parallel aan elkaar
     base: https://www.kik.nl
     segment: breed
     enabled: true
