@@ -36,7 +36,7 @@ def test_primark_gebruikt_vrouwen_en_mannen():
 
 def test_map_category_titel_als_vangnet():
     assert map_category("", title="Jongens boxershorts 3-pack") == ("jongens", "ondergoed")
-    assert map_category("", title="Baby romper 2-pack") == ("baby", "overig")
+    assert map_category("", title="Baby romper 2-pack") == ("baby", "rompers & babypakjes")
     assert map_category("volstrekt-onduidelijk") == ("onbekend", "overig")
 
 

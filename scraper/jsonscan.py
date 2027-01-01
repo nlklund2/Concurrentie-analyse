@@ -647,6 +647,56 @@ def products_from_flight(html: str, base_url: str = "") -> list[Product]:
     return products
 
 
+# ---- Hyvä-productkaarten (Magento, terStal) -------------------------------
+# De lijstpagina draagt per artikel een <form data-variant-card data-sku="…">
+# met alles wat we zoeken: artikelnummer mét kleurcode (dezelfde sleutel als de
+# productpagina), naam, link, van-/voor-prijs en de gekozen kleur. Eén pagina
+# geeft 47 artikelen; de productpaginaroute had per artikel een verzoek nodig.
+_HYVA_KAART_RE = re.compile(r'<form\b[^>]*\bdata-variant-card="\d+"[^>]*\bdata-sku="([^"]+)"[^>]*>')
+_HYVA_LINK_RE = re.compile(r'<a\s+href="([^"]+)"\s+title="([^"]*)"')
+_HYVA_KAARTPRIJS_RE = re.compile(r'\{\s*oldPrice:\s*([\d.]+),\s*finalPrice:\s*([\d.]+)')
+_HYVA_KLEUR_RE = re.compile(r'<li class="variant selected".*?<span[^>]*\btitle="([^"]*)"', re.S)
+_HYVA_VOORRAAD_RE = re.compile(r'data-dimension1="([^"]*)"')
+_HYVA_TELLER_RE = re.compile(r'(\d[\d.]*)\s+resultaten\b')
+
+
+def products_from_hyva_cards(html: str, base_url: str = "") -> list[Product]:
+    starts = list(_HYVA_KAART_RE.finditer(html))
+    uit: list[Product] = []
+    for i, m in enumerate(starts):
+        einde = starts[i + 1].start() if i + 1 < len(starts) else len(html)
+        sluit = html.find("</form>", m.end(), einde)
+        kaart = html[m.end():sluit if sluit > 0 else einde]
+        link = _HYVA_LINK_RE.search(kaart)
+        if not link:
+            continue
+        prijs = _HYVA_KAARTPRIJS_RE.search(kaart)
+        oud, nu = (float(prijs.group(1)), float(prijs.group(2))) if prijs else (None, None)
+        kleur = _HYVA_KLEUR_RE.search(kaart)
+        voorraad = _HYVA_VOORRAAD_RE.search(kaart)
+        uit.append(Product(
+            key=m.group(1), title=html_mod.unescape(link.group(2)).strip(),
+            url=urljoin(base_url, html_mod.unescape(link.group(1))),
+            color=html_mod.unescape(kleur.group(1)).strip() if kleur else "",
+            price=nu or None, was_price=oud if oud and nu and oud > nu else None,
+            in_stock=(voorraad.group(1).strip().lower() == "op voorraad") if voorraad else None))
+    return uit
+
+
+def lijst_teller(html: str) -> dict:
+    """{total, totalPages} volgens de bron zelf: Next.js-flight (Zeeman) of de
+    'N resultaten'-teller boven een Hyvä-raster (terStal)."""
+    meta = flight_meta(html)
+    if meta:
+        return meta
+    kaarten = len(_HYVA_KAART_RE.findall(html))
+    m = _HYVA_TELLER_RE.search(html) if kaarten else None
+    if not m:
+        return {}
+    total = int(m.group(1).replace(".", ""))
+    return {"total": total, "totalPages": max(1, -(-total // kaarten))}
+
+
 def products_from_html(html: str, base_url: str = "") -> list[Product]:
     """Alle beschikbare extractiemethoden op één pagina, ontdubbeld op sleutel."""
     products: list[Product] = []
@@ -660,6 +710,7 @@ def products_from_html(html: str, base_url: str = "") -> list[Product]:
     products.extend(products_from_flight(html, base_url))
     products.extend(products_from_js_state(html, base_url))
     products.extend(products_from_escaped_attrs(html, base_url))
+    products.extend(products_from_hyva_cards(html, base_url))
 
     unique: dict[str, Product] = {}
     for p in products:

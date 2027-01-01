@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from functools import lru_cache
 from pathlib import Path
 
 import yaml
@@ -68,6 +69,28 @@ class RetailerCfg:
     # Voor bronnen waarvan de ingebedde id per week wisselt; de URL blijft
     # wél staan. Leeg = de sleutel die de strategie vindt.
     key_from_url: str = ""
+    # Vast pagineringspatroon van de lijstroute, bv. "?p={n}" (terStal). Leeg =
+    # de crawl probeert de bekende patronen per categorie zelf uit.
+    page_pattern: str = ""
+    # Breed assortiment (fase 1, 01-2027): naast de kern (focus_product_types)
+    # gaan ook artikelen mee waarvan het categoriepad op deze regex past.
+    # Leeg = alleen de kern. Uitsluiten wint van breed, nooit van de kern.
+    breed_categories: str = ""
+    breed_uitsluiten: str = ""
+    # Extra categorieën voor het brede assortiment, ná `seeds` gecrawld. Een
+    # artikel dat al via `seeds` binnenkwam houdt zijn eigen categoriepad, zodat
+    # doelgroep en producttype van de kernreeks niet verschuiven.
+    seeds_breed: list[str] = field(default_factory=list)
+    # Ondergrens voor alleen de kern. Zonder deze toets zou een bron waarvan de
+    # ondermode wegvalt door de poort glippen op de omvang van de rest.
+    min_kern_expected: int = 0
+    # Maandag van de eerste week met een andere meetwijze (JJJJ-MM-DD). Rapport,
+    # weekmail en dashboard vergelijken deze bron niet over die grens heen.
+    meetbreuk: str = ""
+    # Parallelle weekrun: bronnen met dezelfde groep draaien na elkaar in één
+    # job. Alle bronnen die Firecrawl kunnen gebruiken horen in dezelfde groep,
+    # anders lopen de jobs samen tegen de limiet per minuut aan.
+    run_group: str = "direct"
     notes: str = ""
 
 
@@ -101,6 +124,26 @@ def focus_product_types() -> list[str]:
     """De focus uit de defaults (voor de scope-regel in het weekrapport)."""
     raw = yaml.safe_load(RETAILERS_FILE.read_text(encoding="utf-8"))
     return (raw.get("defaults") or {}).get("focus_product_types") or []
+
+
+@lru_cache(maxsize=1)
+def kern_types() -> set[str]:
+    """Producttypen van de kernreeks (ondergoedmode); leeg = geen afbakening."""
+    return set(focus_product_types())
+
+
+def meetbreuken() -> dict[str, date]:
+    """Per bron de eerste week met een andere meetwijze."""
+    return {c.id: date.fromisoformat(str(c.meetbreuk))
+            for c in load_retailers(include_disabled=True) if c.meetbreuk}
+
+
+def run_groepen(only: list[str] | None = None) -> list[dict]:
+    """De jobs van de parallelle weekrun: [{groep, retailers}], in vaste volgorde."""
+    groepen: dict[str, list[str]] = {}
+    for c in load_retailers(only or None):
+        groepen.setdefault(c.run_group, []).append(c.id)
+    return [{"groep": g, "retailers": " ".join(ids)} for g, ids in sorted(groepen.items())]
 
 
 def env(name: str, required: bool = False) -> str | None:

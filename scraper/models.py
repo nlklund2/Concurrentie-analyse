@@ -26,6 +26,7 @@ class Product:
     # ("€ 4,95 € 2,48/st" → 2; KiK "(2,50 € / Stuk)"), voor bronnen die de
     # pack-grootte niet in de artikelnaam zetten. 0 = geen aanwijzing;
     # normalize.to_staging_rows laat de artikelnaam voorgaan.
+    breed: bool = False      # alleen via een brede categorie gevonden (seeds_breed)
     pack_hint: int = 0
 
 

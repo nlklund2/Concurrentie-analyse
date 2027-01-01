@@ -18,7 +18,7 @@ from pathlib import Path
 from . import strategies
 from .config import OUT_DIR, load_retailers, week_monday
 from .enrich import enrich_products
-from .normalize import apply_focus, to_staging_rows
+from .normalize import apply_scope, to_staging_rows
 
 
 def cmd_scrape(args) -> int:
@@ -40,8 +40,8 @@ def cmd_scrape(args) -> int:
         if cfg.enrich and not args.limit and res.products:
             focus_keys = None
             if cfg.focus_product_types:
-                focus_keys = {r["product_key"] for r in apply_focus(
-                    to_staging_rows(cfg.id, res.products), cfg.focus_product_types)}
+                focus_keys = {r["product_key"] for r in apply_scope(
+                    to_staging_rows(cfg.id, res.products), cfg)}
             known = None
             if db is not None:
                 try:
@@ -59,7 +59,7 @@ def cmd_scrape(args) -> int:
                   f"{len(all_rows)} unieke sleutels — vermoedelijk wordt een gedeeld "
                   "blok gelezen i.p.v. het artikel van de pagina")
         _dump_raw(week, cfg.id, all_rows)  # ruwe dump vóór het focusfilter
-        rows = apply_focus(all_rows, cfg.focus_product_types)
+        rows = apply_scope(all_rows, cfg)
         if len(rows) != len(all_rows):
             print(f"  · focus: {len(rows)} van {len(all_rows)} artikelen binnen scope")
         for note in res.notes:
@@ -122,6 +122,12 @@ def _beoordeel(db, cfg, rows, error: str,
     if len(rows) < cfg.min_products_expected:
         return "fout", (f"slechts {len(rows)} artikelen "
                         f"(minimum {cfg.min_products_expected}); {error or 'bron gewijzigd?'}")
+    if cfg.min_kern_expected:
+        kern = set(cfg.focus_product_types)
+        n_kern = sum(1 for r in rows if r["product_type"] in kern)
+        if n_kern < cfg.min_kern_expected:
+            return "fout", (f"slechts {n_kern} artikelen in de kern (minimum "
+                            f"{cfg.min_kern_expected}) op {len(rows)} totaal; ondermode weggevallen?")
     if coverage:
         geoogst = sum(h for h, _ in coverage.values())
         verwacht = sum(t for _, t in coverage.values())
@@ -147,6 +153,13 @@ def _dump_raw(week: date, retailer_id: str, rows: list[dict]) -> None:
     with gzip.open(raw_dir / f"{retailer_id}.jsonl.gz", "wt", encoding="utf-8") as f:
         for r in rows:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
+
+
+def cmd_groepen(args) -> int:
+    """JSON-matrix voor de parallelle weekrun (GitHub Actions)."""
+    from .config import run_groepen
+    print(json.dumps(run_groepen(args.retailer or None)))
+    return 0
 
 
 def cmd_probe(args) -> int:
@@ -196,6 +209,10 @@ def main() -> int:
     s.add_argument("--dry-run", action="store_true", help="niet naar de database schrijven")
     s.add_argument("--limit", type=int, help="max artikelen per bron (testen)")
     s.set_defaults(fn=cmd_scrape)
+
+    g = sub.add_parser("groepen", help="jobs van de parallelle weekrun als JSON")
+    g.add_argument("--retailer", action="append")
+    g.set_defaults(fn=cmd_groepen)
 
     p = sub.add_parser("probe", help="bronnen valideren zonder database")
     p.add_argument("--retailer", action="append")

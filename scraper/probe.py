@@ -9,7 +9,7 @@ from collections import Counter
 
 from . import strategies
 from .config import RetailerCfg
-from .normalize import apply_focus, mapping_coverage, to_staging_rows
+from .normalize import apply_scope, mapping_coverage, to_staging_rows
 
 VERDACHTE_PRIJS = 0.50   # euro; daaronder is het in ondermode geen echte prijs
 
@@ -17,7 +17,7 @@ VERDACHTE_PRIJS = 0.50   # euro; daaronder is het in ondermode geen echte prijs
 def probe_one(cfg: RetailerCfg, limit: int = 40) -> dict:
     res = strategies.run(cfg, limit=limit)
     all_rows = to_staging_rows(cfg.id, res.products)
-    rows = apply_focus(all_rows, cfg.focus_product_types)
+    rows = apply_scope(all_rows, cfg)
     n = len(all_rows) or 1
     return {
         "cfg": cfg,

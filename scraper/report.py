@@ -7,8 +7,9 @@ from pathlib import Path
 
 import requests
 
-from .config import env, focus_product_types
+from .config import env, focus_product_types, kern_types, meetbreuken
 from .db import Db
+from .kern import KernDb, totalen_uit_stats
 
 REPORTS_DIR = Path("reports")
 
@@ -29,7 +30,8 @@ def pct(v) -> str:
 
 
 def build(week: date) -> str:
-    db = Db()
+    bron_db = Db()
+    db = KernDb(bron_db, week, kern_types(), meetbreuken())
     retailers = db.retailers()
     stats = db.weekly_stats(week)
     all_weeks = db.weeks()
@@ -54,7 +56,11 @@ def build(week: date) -> str:
               f" Cijfers betreffen het online assortiment (trend-indicatie, geen winkeltelling).*\n")
     focus = focus_product_types()
     if focus:
-        md.append(f"*Scope: ondergoedmode — {', '.join(focus)}.*\n")
+        md.append(f"*Scope: ondergoedmode — {', '.join(focus)}. Overige mode staat apart in §8.*\n")
+    for rid in sorted(db.breuk_deze_week() & set(totals)):
+        md.append(f"> **Meetbreuk {name(rid)}:** vanaf deze week een vollediger meetwijze. De stand is "
+                  "niet vergelijkbaar met eerdere weken; verschillen, signalen en doorloop van deze "
+                  "bron zijn daarom weggelaten.\n")
 
     # ---- 1. Grondgezondheid ----
     md.append("## 1. Gezondheid van de bronnen\n")
@@ -291,9 +297,44 @@ def build(week: date) -> str:
               "vorige week (eerste meting of tegengehouden door de kwaliteitspoort), dan "
               "zegt het percentage niets en blijft het leeg.\n")
 
+    md.extend(_breed_sectie([r for r in bron_db.weekly_stats(week)
+                             if focus and r["product_type"] not in focus], name))
+
     md.append("\n---\n*Automatisch gegenereerd. Dashboard: zie Netlify-site. "
               "Ruwe data: Actions-artifact van deze run.*")
     return "\n".join(md)
+
+
+def _breed_sectie(stats: list[dict], name) -> list[str]:
+    """§8: prijsniveau, instap en sale-druk van de overige mode, los van de kern."""
+    if not stats:
+        return []
+    rids = sorted({r["retailer_id"] for r in stats}, key=lambda r: (r != "terstal", r))
+    per = {(r["retailer_id"], r["audience"], r["product_type"]): r for r in stats}
+    md = ["## 8. Breed assortiment (overige mode)\n",
+          "| Bron | Artikelen | % afgeprijsd |", "|---|---:|---:|"]
+    for rid, t in sorted(totalen_uit_stats(stats).items(), key=lambda x: rids.index(x[0])):
+        md.append(f"| {name(rid)} | {t['active_count']} | {pct(t['sale_share'])} |")
+    omvang: dict[tuple[str, str], int] = {}
+    for (_, aud, ptype), r in per.items():
+        if ptype != "overig":
+            omvang[(aud, ptype)] = omvang.get((aud, ptype), 0) + r["active_count"]
+    md.append("\n| Groep | " + " | ".join(name(r) for r in rids) + " |")
+    md.append("|---" * (len(rids) + 1) + "|")
+    for aud, ptype in sorted(omvang, key=omvang.get, reverse=True)[:20]:
+        cellen = []
+        for rid in rids:
+            r = per.get((rid, aud, ptype))
+            cellen.append("–" if not r or r["active_count"] < MIN_GROUP or r.get("price_median") is None
+                          else f"{eur(r['price_median'])} / {eur(r.get('price_p25'))} "
+                               f"· {pct(r.get('sale_share'))} ({r['active_count']})")
+        if any(c != "–" for c in cellen):
+            md.append(f"| {aud} / {ptype} | " + " | ".join(cellen) + " |")
+    md.append("\n> Per cel: mediaan / instapniveau (p25) · aandeel afgeprijsd (aantal artikelen). "
+              f"Groepen onder {MIN_GROUP} artikelen blijven leeg. Alleen bronnen die breed gemeten "
+              "worden; deze cijfers tellen niet mee in §1 t/m §7. Een groep vergelijkt prijzen, "
+              "geen kwaliteit of productmix.\n")
+    return md
 
 
 def send_email(subject: str, markdown_body: str | None = None, *, html: str | None = None,

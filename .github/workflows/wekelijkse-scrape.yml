@@ -70,6 +70,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       doorgaan: ${{ steps.check.outputs.doorgaan }}
+      groepen: ${{ steps.groepen.outputs.groepen }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -93,22 +94,91 @@ jobs:
           else
             echo "doorgaan=true" >> "$GITHUB_OUTPUT"
           fi
+      - uses: actions/setup-python@v5
+        if: ${{ steps.check.outputs.doorgaan == 'true' && !inputs.alleen_rapport }}
+        with:
+          python-version: "3.12"
+          cache: pip
+      # Welke bronnen in welke parallelle job: run_group in scraper/retailers.yml
+      - name: Groepen bepalen
+        id: groepen
+        if: ${{ steps.check.outputs.doorgaan == 'true' && !inputs.alleen_rapport }}
+        env:
+          RETAILERS: ${{ inputs.retailers }}
+        run: |
+          pip install -q -r requirements.txt
+          ARGS=()
+          for r in $RETAILERS; do ARGS+=(--retailer "$r"); done
+          GROEPEN=$(python -m scraper groepen "${ARGS[@]}")
+          echo "$GROEPEN"
+          echo "groepen=$GROEPEN" >> "$GITHUB_OUTPUT"
 
+  # Sinds fase 1 (01-2027) parallel: elke groep bronnen een eigen job, zodat het
+  # bredere assortiment de weekmail van 07:00 niet in gevaar brengt. Binnen een
+  # groep draaien bronnen na elkaar. De kwaliteitspoort geldt onveranderd per bron.
   scrape:
     needs: bewaking
-    if: needs.bewaking.outputs.doorgaan == 'true'
+    if: ${{ needs.bewaking.outputs.doorgaan == 'true' && !inputs.alleen_rapport }}
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.bewaking.outputs.groepen) }}
+    name: scrape (${{ matrix.groep }})
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
+      BRONNEN: ${{ matrix.retailers }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Afhankelijkheden installeren
+        run: pip install -r requirements.txt
+
+      - name: Headless browser voor render-bronnen
+        run: |
+          pip install playwright
+          # --with-deps haalt extra fonts via apt; de runner-image (ubuntu-26.04)
+          # heeft alle browserlibs al, maar de apt-spiegels zijn soms onbereikbaar
+          # (11-11: DNS-fout, hele run rood). Dan zonder apt verder.
+          playwright install --with-deps chromium || playwright install chromium
+
+      - name: Scrapen en verwerken
+        run: |
+          EXTRA=""
+          for r in $BRONNEN; do EXTRA="$EXTRA --retailer $r"; done
+          python -m scraper scrape $EXTRA
+
+      - name: Ruwe data bewaren (60 dagen)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ruwe-data-${{ github.run_id }}-${{ matrix.groep }}
+          path: out/
+          retention-days: 60
+          if-no-files-found: ignore
+
+  rapport:
+    needs: [bewaking, scrape]
+    # ook als een groep faalt of de meting is overgeslagen (alleen_rapport)
+    if: ${{ !cancelled() && needs.bewaking.outputs.doorgaan == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
       REPORT_EMAIL_TO: ${{ secrets.REPORT_EMAIL_TO }}
       REPORT_EMAIL_FROM: ${{ secrets.REPORT_EMAIL_FROM }}
       REPORT_EMAIL_REPLY_TO: ${{ secrets.REPORT_EMAIL_REPLY_TO }}
       DASHBOARD_URL: ${{ vars.DASHBOARD_URL }}
-      INPUT_RETAILERS: ${{ inputs.retailers }}
     steps:
       - uses: actions/checkout@v4
 
@@ -122,24 +192,6 @@ jobs:
 
       # alleen_rapport: na een schoning van de database (zie docs/validaties/)
       # rapport en weekmail opnieuw genereren zonder een meting te draaien.
-      # Bij de cron-run is de invoer leeg en meet hij gewoon.
-      - name: Headless browser voor render-bronnen
-        if: ${{ !inputs.alleen_rapport }}
-        run: |
-          pip install playwright
-          # --with-deps haalt extra fonts via apt; de runner-image (ubuntu-26.04)
-          # heeft alle browserlibs al, maar de apt-spiegels zijn soms onbereikbaar
-          # (11-11: DNS-fout, hele run rood). Dan zonder apt verder.
-          playwright install --with-deps chromium || playwright install chromium
-
-      - name: Scrapen en verwerken
-        id: scrape
-        if: ${{ !inputs.alleen_rapport }}
-        run: |
-          EXTRA=""
-          for r in $INPUT_RETAILERS; do EXTRA="$EXTRA --retailer $r"; done
-          python -m scraper scrape $EXTRA
-
       # Rapport en weekmail draaien óók als de meting faalt: stilte op maandag
       # is het grootste risico (PLAN.md §9). De weekmail meldt de storing dan
       # in de kop en toont de laatst verwerkte stand per bron.
@@ -150,7 +202,7 @@ jobs:
       - name: Weekmail bouwen en versturen
         if: ${{ !cancelled() }}
         env:
-          SCRAPE_OUTCOME: ${{ steps.scrape.outcome }}
+          SCRAPE_OUTCOME: ${{ needs.scrape.result }}
         run: |
           EXTRA=""
           if [ "${{ inputs.geen_mail }}" = "true" ]; then EXTRA="--dry-run"; fi
@@ -172,12 +224,3 @@ jobs:
             git pull --rebase origin "$GITHUB_REF_NAME"
             git push origin "HEAD:$GITHUB_REF_NAME"
           fi
-
-      - name: Ruwe data bewaren (60 dagen)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ruwe-data-${{ github.run_id }}
-          path: out/
-          retention-days: 60
-          if-no-files-found: ignore

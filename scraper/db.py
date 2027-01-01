@@ -221,13 +221,21 @@ class Db:
     def new_titles(self, week: date) -> list[dict]:
         """Titels van artikelen die deze week voor het eerst gezien zijn (trendwoorden)."""
         return self.get_all("products", {"first_seen": f"eq.{week.isoformat()}",
-                                         "select": "retailer_id,title"})
+                                         "select": "retailer_id,title,product_type"})
 
     def recent_titles(self, start: date, before: date) -> list[dict]:
         """Instroom van de weken ervoor: wat toen al binnenkwam is geen seizoenssignaal."""
         return self.get_all("products", {
             "and": f"(first_seen.gte.{start.isoformat()},first_seen.lt.{before.isoformat()})",
-            "select": "retailer_id,title"})
+            "select": "retailer_id,title,product_type"})
+
+    def breed_keys(self, kern: list[str]) -> set[tuple[str, str]]:
+        """Artikelen buiten de kern (ondergoedmode); mutaties dragen zelf geen groep."""
+        lijst = ",".join(f'"{k}"' for k in kern)
+        rows = self.get_all("products", {"product_type": f"not.in.({lijst})",
+                                         "select": "retailer_id,product_key",
+                                         "order": "retailer_id,product_key"})
+        return {(r["retailer_id"], r["product_key"]) for r in rows}
 
     def count_events(self, week: date, kind: str) -> int:
         resp = self._req(
