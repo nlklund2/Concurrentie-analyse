@@ -7,6 +7,10 @@
 # GitHub mailt dan de eigenaar, en er zijn nog vier dagen om de ladder of de
 # bron bij te stellen vóór de maandagrun. Geen database, geen weekcijfers.
 #
+# Sinds 01-01-2027 ook KiK: terug op de browser (render) sinds de Security
+# Check voor het GitHub-IP verdween (29-12, PR #52). Komt die terug, dan wil
+# je dat donderdag weten, niet maandag.
+#
 # Cron in UTC en niet op het hele uur (zie wekelijkse-scrape.yml): 05:23 UTC
 # = donderdag 07:23 NL-zomertijd / 06:23 NL-wintertijd. GitHub voert geplande
 # runs best effort uit; een gemiste check is geen alarm, een rode wél.
@@ -20,14 +24,14 @@ on:
       retailers:
         description: "Te controleren bronnen (spaties ertussen)"
         required: false
-        default: "zeeman"
+        default: "zeeman kik"
 
 jobs:
   toegang:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      INPUT_RETAILERS: ${{ inputs.retailers || 'zeeman' }}
+      INPUT_RETAILERS: ${{ inputs.retailers || 'zeeman kik' }}
       FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
     steps:
       - uses: actions/checkout@v4
